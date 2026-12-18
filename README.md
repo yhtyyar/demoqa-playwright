@@ -20,7 +20,7 @@
 | Capability | Implementation |
 | --- | --- |
 | **Browser coverage** | Chromium, Firefox, WebKit in parallel CI matrix — one commit covers all engine families |
-| **Zero flakiness strategy** | All waits encapsulated in `BasePage`; no `sleep()`, no hardcoded timeouts in test code |
+| **Stable waits** | Web-first `expect()` assertions and `wait_for`/`expect_event` instead of fixed sleeps; a few short animation waits remain in the Accordion and Check Box page objects. Tests run against the public demoqa.com, so occasional site-side instability is possible |
 | **Playwright-specific scenarios** | `dialog` handler for alerts/prompt, `context.expect_page()` for new tabs, nested `frame_locator()` |
 | **Reproducible runs** | Docker + `gosu` solve UID mismatch on volume mounts — identical behaviour locally and in CI |
 | **Living documentation** | Allure Report auto-deployed to GitHub Pages with per-run history trend |
@@ -72,7 +72,7 @@ graph TD
 | **Elements** | 8 / 8 | 25+ | Full CRUD on Web Tables, invalid email validation |
 | **Forms** | 1 / 1 | 5 | Required-field guard, gender radio, modal assertion |
 | **Alerts / Frame / Windows** | 5 / 5 | 16 | `dialog` API, `expect_page()`, nested `frame_locator()` |
-| **Widgets** | 3 / 9 | 14 | Accordion, Date Picker, Slider with JS value set |
+| **Widgets** | 3 / 9 | 14 | Accordion, Date Picker, Slider (parametrized) |
 
 ---
 
@@ -174,7 +174,7 @@ demoqa-playwright/
 
 | Event | Pipeline |
 | --- | --- |
-| **Push** `main` / `develop` | Lint → Build → Smoke → Allure Deploy |
+| **Push** `main` / `develop` | Lint → Build → Smoke (+ Regression and Allure Deploy on `main`) |
 | **Pull Request** → `main` | Lint → Build → Smoke → JUnit comment |
 | **Nightly** `02:00 UTC` | Full pipeline + 3-browser Regression |
 | **Manual dispatch** | Selectable test marker |

@@ -8,7 +8,7 @@ Accordion: DemoQA не использует Bootstrap .card — только #se
 """
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from pages.widgets.accordion_page import AccordionPage
 from pages.widgets.date_picker_page import DatePickerPage
@@ -127,31 +127,14 @@ class TestSlider:
         assert slider.is_visible(slider.slider), "Ползунок не отображается"
 
     @pytest.mark.regression
-    def test_set_slider_to_value(self, page: Page) -> None:
-        """TC-S02: Установить значение ползунка."""
+    @pytest.mark.parametrize("value", [0, 75, 100], ids=["min", "middle", "max"])
+    def test_set_slider_to_value(self, page: Page, value: int) -> None:
+        """TC-S02: Ползунок принимает минимальное, среднее и максимальное значение."""
         slider = SliderPage(page).open()
 
-        slider.set_value(75)
+        slider.set_value(value)
 
-        assert slider.get_value() == 75, f"Ожидалось 75, получено: {slider.get_value()}"
-
-    @pytest.mark.regression
-    def test_slider_min_value(self, page: Page) -> None:
-        """Ползунок принимает минимальное значение 0."""
-        slider = SliderPage(page).open()
-
-        slider.set_value(0)
-
-        assert slider.get_value() == 0, f"Ожидалось 0, получено: {slider.get_value()}"
-
-    @pytest.mark.regression
-    def test_slider_max_value(self, page: Page) -> None:
-        """Ползунок принимает максимальное значение 100."""
-        slider = SliderPage(page).open()
-
-        slider.set_value(100)
-
-        assert slider.get_value() == 100, f"Ожидалось 100, получено: {slider.get_value()}"
+        expect(slider.value_input).to_have_value(str(value))
 
     @pytest.mark.regression
     def test_slider_has_default_value(self, page: Page) -> None:

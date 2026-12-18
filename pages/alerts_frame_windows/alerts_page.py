@@ -74,21 +74,16 @@ class AlertsPage(BasePage):
 
         self.page.once("dialog", handle_dialog)
         self.click_simple_alert()
-        self.page.wait_for_timeout(500)
         return message_holder[0] if message_holder else ""
 
     def accept_timer_alert(self) -> str:
-        """Принять timer alert и вернуть сообщение (ждёт до 10 сек)."""
-        message_holder: list[str] = []
-
-        def handle_dialog(dialog):
-            message_holder.append(dialog.message)
-            dialog.accept()
-
-        self.page.once("dialog", handle_dialog)
-        self.click_timer_alert()
-        self.page.wait_for_timeout(6000)
-        return message_holder[0] if message_holder else ""
+        """Принять timer alert и вернуть сообщение (ждёт появления до 10 сек)."""
+        with self.page.expect_event("dialog", timeout=10000) as dialog_info:
+            self.click_timer_alert()
+        dialog = dialog_info.value
+        message = dialog.message
+        dialog.accept()
+        return message
 
     def confirm_dialog(self, accept: bool = True) -> "AlertsPage":
         """Принять или отклонить confirm-диалог.
@@ -108,7 +103,6 @@ class AlertsPage(BasePage):
 
         self.page.once("dialog", handle_dialog)
         self.click_confirm_alert()
-        self.page.wait_for_timeout(500)
         return self
 
     def fill_prompt_and_accept(self, text: str) -> "AlertsPage":
@@ -126,7 +120,6 @@ class AlertsPage(BasePage):
 
         self.page.once("dialog", handle_dialog)
         self.click_prompt_alert()
-        self.page.wait_for_timeout(500)
         return self
 
     def get_confirm_result(self) -> str:
