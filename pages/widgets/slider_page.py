@@ -31,10 +31,11 @@ class SliderPage(BasePage):
         return self.page.locator(self.INPUT_VALUE)
 
     def set_value(self, value: int) -> "SliderPage":
-        """Установить значение ползунка через JavaScript.
+        """Установить значение ползунка через locator.fill().
 
-        Прямое изменение value + dispatch input event — надёжнее
-        drag-эмуляции, которая зависит от пикселей и масштаба.
+        fill() корректно выставляет значение range-input и рассылает события
+        так, что их видит React; ручной dispatchEvent React игнорирует
+        (значение остаётся 25), а drag зависит от пикселей и масштаба.
 
         Args:
             value: Числовое значение от 0 до 100.
@@ -42,16 +43,7 @@ class SliderPage(BasePage):
         Returns:
             Экземпляр SliderPage для chaining.
         """
-        self.page.evaluate(
-            """(val) => {
-                const slider = document.querySelector('input.range-slider');
-                slider.value = val;
-                slider.dispatchEvent(new Event('input', { bubbles: true }));
-                slider.dispatchEvent(new Event('change', { bubbles: true }));
-            }""",
-            value,
-        )
-        self.page.wait_for_timeout(300)
+        self.slider.fill(str(value))
         return self
 
     def get_value(self) -> int:
@@ -60,5 +52,4 @@ class SliderPage(BasePage):
         Returns:
             Числовое значение ползунка.
         """
-        raw = self.get_attribute(self.value_input, "value") or "0"
-        return int(raw)
+        return int(self.value_input.input_value() or "0")

@@ -43,7 +43,7 @@ class DatePickerPage(BasePage):
             Экземпляр DatePickerPage для chaining.
         """
         self.date_input.click()
-        self.date_input.triple_click()
+        self.date_input.click(click_count=3)
         self.date_input.type(date_str)
         self.page.keyboard.press("Tab")
         return self
@@ -58,7 +58,7 @@ class DatePickerPage(BasePage):
             Экземпляр DatePickerPage для chaining.
         """
         self.datetime_input.click()
-        self.datetime_input.triple_click()
+        self.datetime_input.click(click_count=3)
         self.datetime_input.type(datetime_str)
         self.page.keyboard.press("Tab")
         return self
@@ -69,7 +69,7 @@ class DatePickerPage(BasePage):
         Returns:
             Значение атрибута value поля ввода даты.
         """
-        return self.get_attribute(self.date_input, "value") or ""
+        return self.date_input.input_value()
 
     def get_datetime_value(self) -> str:
         """Получить текущее значение поля Date+Time.
@@ -77,4 +77,4 @@ class DatePickerPage(BasePage):
         Returns:
             Значение атрибута value поля ввода даты и времени.
         """
-        return self.get_attribute(self.datetime_input, "value") or ""
+        return self.datetime_input.input_value()

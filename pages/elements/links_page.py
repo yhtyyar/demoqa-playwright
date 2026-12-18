@@ -1,6 +1,6 @@
 """Страница Links — проверка ссылок и API-статусов."""
 
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Locator, Page, expect
 
 from pages.base_page import BasePage
 
@@ -59,8 +59,7 @@ class LinksPage(BasePage):
             Экземпляр LinksPage для chaining.
         """
         self.click(self.page.locator(f"#{link_id}"))
-        self.wait_for_element(self.response_text)
-        self.page.wait_for_timeout(500)
+        expect(self.response_text).to_contain_text("responded with")
         return self
 
     def get_response_text(self) -> str:

@@ -2,7 +2,7 @@
 
 from typing import Dict, List, Optional
 
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Locator, Page, expect
 
 from pages.base_page import BasePage
 
@@ -94,7 +94,7 @@ class WebTablesPage(BasePage):
     def submit_form(self) -> "WebTablesPage":
         """Нажать кнопку Submit в форме."""
         self.click(self.submit_button)
-        self.page.wait_for_timeout(1000)
+        expect(self.page.locator(self.INPUT_FIRST_NAME)).to_be_hidden()
         return self
 
     def search(self, query: str) -> "WebTablesPage":
@@ -107,7 +107,7 @@ class WebTablesPage(BasePage):
             Экземпляр WebTablesPage для chaining.
         """
         self.fill(self.search_box, query)
-        self.page.wait_for_timeout(500)
+        expect(self.search_box).to_have_value(query)
         return self
 
     def delete_row_by_index(self, index: int) -> "WebTablesPage":

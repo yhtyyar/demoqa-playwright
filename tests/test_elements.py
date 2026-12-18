@@ -1,7 +1,7 @@
 """Тесты для секции Elements."""
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from config.test_data import TestData
 from pages.elements.buttons_page import ButtonsPage
@@ -297,14 +297,16 @@ class TestWebTables:
         """TC-WT04: Удаление записи из таблицы уменьшает количество строк."""
         # Arrange
         table = WebTablesPage(page).open()
-        initial_count = table.get_row_count()
+        initial_rows = table.get_all_rows_data()
+        initial_count = len(initial_rows)
         assert initial_count > 0, "Нет записей для удаления"
+        deleted_email = initial_rows[0]["email"]
 
         # Act — удаляем первую строку
         table.delete_row_by_index(0)
-        table.page.wait_for_timeout(500)
 
-        # Assert
+        # Assert — web-first: ждём, пока удалённая запись исчезнет из таблицы
+        expect(table.page.get_by_text(deleted_email, exact=True)).to_have_count(0)
         new_count = table.get_row_count()
         assert new_count == initial_count - 1, f"Ожидалось {initial_count - 1} строк, найдено: {new_count}"
 
@@ -316,19 +318,13 @@ class TestWebTables:
 
         # Act — открыть форму редактирования первой строки
         table.page.locator("tbody tr:nth-child(1) [title='Edit']").click()
-        # Ждём появления формы — используем #firstName (он внутри модального окна)
-        table.page.wait_for_timeout(500)
-        form_visible = table.page.locator("#firstName").is_visible()
-
-        # Assert
-        assert form_visible, "Форма редактирования не открылась (#firstName не виден)"
+        # Assert — форма в модальном окне (#firstName) открылась
+        expect(table.page.locator("#firstName")).to_be_visible()
 
         # Изменить salary
-        salary_field = table.page.locator("#salary")
-        salary_field.triple_click()
-        salary_field.fill("99999")
+        table.page.locator("#salary").fill("99999")
         table.page.locator("#submit").click()
-        table.page.wait_for_timeout(500)
+        expect(table.page.locator("#firstName")).to_be_hidden()
 
         rows = table.get_all_rows_data()
         assert any(row["salary"] == "99999" for row in rows), "Изменённое значение salary не сохранилось в таблице"
@@ -338,17 +334,16 @@ class TestWebTables:
         """Очистка поля поиска восстанавливает записи."""
         # Arrange
         table = WebTablesPage(page).open()
+        first_email = table.get_all_rows_data()[0]["email"]
 
         # Act — поиск по несуществующему значению
         table.search("XXXXXXXXXX_NOTEXIST")
         assert table.get_row_count() == 0, "Поиск должен был вернуть 0 результатов"
 
-        # Очистить поиск через triple_click + Delete (надёжнее чем fill(""))
+        # Очистить поиск
         search_box = table.page.locator(table.INPUT_SEARCH)
-        search_box.triple_click()
-        search_box.press("Delete")
-        table.page.wait_for_timeout(600)
+        search_box.fill("")
+        expect(search_box).to_have_value("")
 
         # Assert: записи восстановились (не обязательно точное количество)
-        restored_count = table.get_row_count()
-        assert restored_count > 0, f"После очистки поиска строки не восстановились (count={restored_count})"
+        expect(table.page.get_by_text(first_email, exact=True)).to_be_visible()

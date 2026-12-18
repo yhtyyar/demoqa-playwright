@@ -1,7 +1,8 @@
 """Страница Dynamic Properties — элементы с отложенным появлением и изменением свойств."""
 
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Locator, Page, expect
 
+from config.settings import Settings
 from pages.base_page import BasePage
 
 
@@ -25,8 +26,19 @@ class DynamicPropertiesPage(BasePage):
         super().__init__(page)
 
     def open(self) -> "DynamicPropertiesPage":
-        """Открыть страницу Dynamic Properties."""
-        super().open("/dynamic-properties")
+        """Открыть страницу Dynamic Properties.
+
+        BasePage.open ждёт networkidle (до 15 с) — за это время 5-секундные
+        таймеры страницы уже срабатывают, и проверки «изначально disabled/скрыта»
+        падают на медленных Firefox/WebKit в CI. Поэтому здесь ждём только DOM.
+        """
+        self.page.goto(
+            f"{Settings.BASE_URL}/dynamic-properties",
+            timeout=Settings.PAGE_LOAD_TIMEOUT,
+            wait_until="domcontentloaded",
+        )
+        self.enable_after_button.wait_for(state="attached")
+        self.remove_ads()
         return self
 
     @property
@@ -54,11 +66,7 @@ class DynamicPropertiesPage(BasePage):
         Returns:
             Экземпляр DynamicPropertiesPage для chaining.
         """
-        self.enable_after_button.wait_for(state="visible", timeout=self.DYNAMIC_WAIT_MS + 1000)
-        self.page.wait_for_function(
-            "() => !document.querySelector('#enableAfter').disabled",
-            timeout=self.DYNAMIC_WAIT_MS + 1000,
-        )
+        expect(self.enable_after_button).to_be_enabled(timeout=self.DYNAMIC_WAIT_MS + 1000)
         return self
 
     def get_color_change_button_color(self) -> str:
@@ -80,7 +88,7 @@ class DynamicPropertiesPage(BasePage):
         Returns:
             Экземпляр DynamicPropertiesPage для chaining.
         """
-        self.visible_after_button.wait_for(state="visible", timeout=self.DYNAMIC_WAIT_MS + 1000)
+        expect(self.visible_after_button).to_be_visible(timeout=self.DYNAMIC_WAIT_MS + 1000)
         return self
 
     def is_visible_after_button_present(self) -> bool:
