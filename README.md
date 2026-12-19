@@ -201,8 +201,7 @@ demoqa-playwright/
 | --- | --- |
 | **Push** `main` / `develop` | Lint → Build → Smoke + API (+ UI Regression matrix and Allure Deploy on `main`) |
 | **Pull Request** → `main` | Lint → Build → Smoke + API → JUnit comment |
-| **Nightly** `02:00 UTC` | Full pipeline + 3-browser Regression |
-| **Manual dispatch** | Selectable test marker |
+| **Manual dispatch** | Full pipeline + 3-browser Regression, selectable test marker |
 
 ---
 
