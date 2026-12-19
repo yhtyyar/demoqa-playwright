@@ -28,6 +28,7 @@ ENV/
 # Reports (auto-generated)
 reports/html/
 reports/xml/
+reports/traces/
 reports/screenshots/
 reports/allure/
 reports/*.log

@@ -43,10 +43,10 @@ jobs:
         run: |
           python -m py_compile conftest.py
           python -m py_compile main.py
-          find config pages tests utils -name "*.py" -exec python -m py_compile {} +
+          find api config pages tests utils -name "*.py" -exec python -m py_compile {} +
 
       - name: Lint with flake8
-        run: flake8 config pages tests utils conftest.py main.py
+        run: flake8 api config pages tests utils conftest.py main.py
 
       - name: Check formatting with black
         run: black --check --diff .
@@ -106,7 +106,10 @@ jobs:
       - name: Load Docker image
         run: docker load -i /tmp/docker-image.tar
 
-      - name: Run smoke tests in Docker
+      # Smoke UI + весь API-набор: API не зависит от движка, поэтому гоняется один раз здесь.
+      # Перезапуски только в CI (внешний сайт), каждый перезапуск попадает в Summary как flaky.
+      - name: Run smoke + API tests in Docker
+        shell: bash
         run: |
           docker run --rm \
             -e BASE_URL=https://demoqa.com \
@@ -115,11 +118,18 @@ jobs:
             -e SCREENSHOT_ON_FAIL=true \
             -v ${{ github.workspace }}/reports:/app/reports \
             ${{ env.DOCKER_IMAGE }}:${{ github.sha }} \
-            -m smoke \
+            -m "smoke or api" \
+            --reruns 2 --reruns-delay 5 -rfER \
             --html=reports/html/smoke-report.html \
             --self-contained-html \
             --junitxml=reports/xml/smoke-results.xml \
-            -v
+            -v | tee smoke.log
+
+      - name: Flaky tests (smoke)
+        if: always()
+        run: |
+          echo "### Flaky (passed after rerun) — smoke" >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^RERUN" smoke.log >> "$GITHUB_STEP_SUMMARY" || echo "none" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload smoke report
         if: always()
@@ -130,6 +140,7 @@ jobs:
             reports/html/smoke-report.html
             reports/xml/smoke-results.xml
             reports/screenshots/
+            reports/traces/
           retention-days: 14
 
       - name: Upload Allure results (smoke)
@@ -177,6 +188,7 @@ jobs:
         run: docker load -i /tmp/docker-image.tar
 
       - name: Run regression tests — ${{ matrix.name }}
+        shell: bash
         run: |
           docker run --rm \
             -e BASE_URL=https://demoqa.com \
@@ -185,10 +197,18 @@ jobs:
             -e SCREENSHOT_ON_FAIL=true \
             -v ${{ github.workspace }}/reports:/app/reports \
             ${{ env.DOCKER_IMAGE }}:${{ github.sha }} \
+            -m "not api" \
+            --reruns 2 --reruns-delay 5 -rfER \
             --html=reports/html/${{ matrix.browser }}-report.html \
             --self-contained-html \
             --junitxml=reports/xml/${{ matrix.browser }}-results.xml \
-            -v
+            -v | tee regression.log
+
+      - name: Flaky tests (${{ matrix.browser }})
+        if: always()
+        run: |
+          echo "### Flaky (passed after rerun) — ${{ matrix.browser }}" >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^RERUN" regression.log >> "$GITHUB_STEP_SUMMARY" || echo "none" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload regression report (${{ matrix.browser }})
         if: always()
@@ -199,6 +219,7 @@ jobs:
             reports/html/${{ matrix.browser }}-report.html
             reports/xml/${{ matrix.browser }}-results.xml
             reports/screenshots/
+            reports/traces/
           retention-days: 14
 
       - name: Upload Allure results (${{ matrix.browser }})
