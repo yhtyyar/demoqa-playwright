@@ -14,7 +14,7 @@ class TestPracticeForm:
     def test_submit_practice_form(self, page: Page) -> None:
         """Заполнение и отправка формы Practice Form."""
         # Arrange
-        data = TestData.PRACTICE_FORM_DATA
+        data = TestData.practice_form()
         page.goto(
             f"{Settings.BASE_URL}/automation-practice-form",
             wait_until="domcontentloaded",
@@ -119,7 +119,7 @@ class TestPracticeForm:
     def test_submit_with_gender_and_required_fields(self, page: Page) -> None:
         """Форма принимается с обязательными полями + выбором пола Female."""
         # Arrange
-        data = TestData.PRACTICE_FORM_DATA
+        data = TestData.practice_form()
         page.goto(
             f"{Settings.BASE_URL}/automation-practice-form",
             wait_until="domcontentloaded",
