@@ -19,7 +19,7 @@ class TestTextBox:
         """TC-001: Валидация формы TextBox с корректными данными."""
         # Arrange
         text_box = TextBoxPage(page).open()
-        data = TestData.TEXTBOX_DATA
+        data = TestData.textbox()
 
         # Act
         text_box.fill_form(
@@ -250,7 +250,7 @@ class TestWebTables:
         """TC-004: Добавление новой записи в таблицу."""
         # Arrange
         table = WebTablesPage(page).open()
-        data = TestData.WEBTABLE_DATA
+        data = TestData.webtable_record()
         initial_count = table.get_row_count()
 
         # Act
