@@ -54,9 +54,13 @@ class TestData:
         (≥ 8 символов, верхний и нижний регистр, цифра, спецсимвол)."""
         return {
             "username": f"qa_{fake.user_name()}_{uuid.uuid4().hex[:8]}",
-            # Случайный faker.password() иногда даёт спецсимвол, который demoqa не считает
-            # спецсимволом, — фиксированный префикс закрывает каждое правило политики.
-            "password": "Qa1!" + fake.lexify("????????"),
+            # faker.password() иногда даёт спецсимвол, который demoqa не принимает, поэтому
+            # собираем пароль по правилам политики: по символу каждого класса + случайный хвост.
+            "password": fake.random_uppercase_letter()
+            + fake.random_lowercase_letter()
+            + str(fake.random_digit())
+            + fake.random_element("!@#$%")
+            + fake.lexify("????????"),
         }
 
     # Ожидаемые сообщения
