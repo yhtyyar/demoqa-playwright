@@ -1,4 +1,4 @@
-"""Tests of the Elements section: Links, Upload and Download, Dynamic Properties."""
+"""Tests of the Elements section: Links, Broken Links and Images, Upload and Download, Dynamic Properties."""
 
 import re
 from pathlib import Path
@@ -8,6 +8,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from config.settings import Settings
+from pages.elements.broken_links_page import BrokenLinksPage
 from pages.elements.dynamic_properties_page import DELAY_TIMEOUT_MS, DynamicPropertiesPage
 from pages.elements.links_page import LinksPage
 from pages.elements.upload_download_page import UploadDownloadPage
@@ -45,6 +46,55 @@ class TestLinks:
 
         assert response.status == status, f"{link_id}: expected HTTP {status}, got {response.status}"
         expect(links.response_message).to_contain_text(f"{status} and status text {status_text}")
+
+
+@allure.story("Broken Links - Images")
+class TestBrokenLinks:
+    """Link targets are checked through the request context: a click on an external link leaves the site."""
+
+    @pytest.mark.regression
+    def test_valid_link_responds_ok(self, page: Page) -> None:
+        broken = BrokenLinksPage(page).open()
+        href = broken.valid_link.get_attribute("href")
+        assert href, "The valid link has no href"
+
+        response = page.request.get(href)
+
+        assert response.status == 200, f"{href}: expected HTTP 200, got {response.status}"
+
+    @pytest.mark.regression
+    def test_broken_link_responds_with_server_error(self, page: Page) -> None:
+        """The target is an external service (the-internet.herokuapp.com) that always answers 500."""
+        broken = BrokenLinksPage(page).open()
+        href = broken.broken_link.get_attribute("href")
+        assert href, "The broken link has no href"
+
+        response = page.request.get(href)
+
+        assert response.status == 500, f"{href}: expected HTTP 500, got {response.status}"
+
+    @pytest.mark.regression
+    def test_broken_image_is_not_rendered(self, page: Page) -> None:
+        broken = BrokenLinksPage(page).open()
+
+        expect(broken.broken_image).to_have_js_property("naturalWidth", 0)
+
+    @pytest.mark.regression
+    @pytest.mark.xfail(
+        strict=True,
+        reason="demoqa defect: the «valid» image /images/Toolsqa.jpg is answered with the HTML of the app "
+        "(HTTP 200, text/html), so it is as broken as the one next to it",
+    )
+    def test_valid_image_is_served_as_an_image(self, page: Page) -> None:
+        broken = BrokenLinksPage(page).open()
+        src = broken.valid_image.get_attribute("src")
+        assert src, "The valid image has no src"
+
+        response = page.request.get(f"{Settings.BASE_URL}{src}")
+
+        assert response.ok, f"{src}: HTTP {response.status}"
+        content_type = response.headers["content-type"]
+        assert content_type.startswith("image/"), f"{src}: content type {content_type}"
 
 
 @allure.story("Upload and Download")
