@@ -1,5 +1,8 @@
-"""Тесты для секции Elements."""
+"""Тесты раздела Elements: Text Box, Check Box, Radio Button, Buttons, Web Tables."""
 
+import re
+
+import allure
 import pytest
 from playwright.sync_api import Page, expect
 
@@ -10,340 +13,200 @@ from pages.elements.radio_button_page import RadioButtonPage
 from pages.elements.text_box_page import TextBoxPage
 from pages.elements.web_tables_page import WebTablesPage
 
+pytestmark = allure.feature("Elements")
 
+
+@allure.story("Text Box")
 class TestTextBox:
-    """Тесты для страницы TextBox."""
-
     @pytest.mark.smoke
+    @allure.severity(allure.severity_level.CRITICAL)
     def test_submit_with_valid_data(self, page: Page) -> None:
-        """TC-001: Валидация формы TextBox с корректными данными."""
-        # Arrange
+        """TC-001: введённые данные показываются в блоке результата."""
         text_box = TextBoxPage(page).open()
         data = TestData.textbox()
 
-        # Act
-        text_box.fill_form(
-            name=data["full_name"],
-            email=data["email"],
-            current_addr=data["current_address"],
-            permanent_addr=data["permanent_address"],
-        ).submit_and_wait()
-
-        # Assert
-        assert text_box.is_output_visible(), "Блок результата не отображается"
-        assert data["full_name"] in text_box.get_output_name(), f"Имя '{data['full_name']}' не найдено в результате"
-        assert data["email"] in text_box.get_output_email(), f"Email '{data['email']}' не найден в результате"
-
-    @pytest.mark.regression
-    def test_submit_with_empty_fields(self, page: Page) -> None:
-        """Отправка формы TextBox с пустыми полями — результат не должен появиться."""
-        # Arrange
-        text_box = TextBoxPage(page).open()
-
-        # Act
+        text_box.fill_form(data["full_name"], data["email"], data["current_address"], data["permanent_address"])
         text_box.submit()
 
-        # Assert
-        assert not text_box.is_output_visible(), "Блок результата появился при отправке пустой формы"
+        expect(text_box.output_name).to_have_text(f"Name:{data['full_name']}")
+        expect(text_box.output_email).to_have_text(f"Email:{data['email']}")
+        expect(text_box.output_current_address).to_contain_text(data["current_address"])
+        expect(text_box.output_permanent_address).to_contain_text(data["permanent_address"])
 
     @pytest.mark.regression
-    def test_submit_with_invalid_email(self, page: Page) -> None:
-        """Отправка формы TextBox с некорректным email."""
-        # Arrange
+    def test_submit_with_empty_fields_shows_no_result(self, page: Page) -> None:
         text_box = TextBoxPage(page).open()
 
-        # Act
-        text_box.fill_form(
-            name="Test User",
-            email="invalid-email",
-            current_addr="Address 1",
-            permanent_addr="Address 2",
-        ).submit()
+        text_box.submit()
 
-        # Assert — при некорректном email поле подсвечивается ошибкой
-        email_field = text_box.email_field
-        border_class = text_box.get_attribute(email_field, "class") or ""
-        # DemoQA добавляет класс field-error при невалидном email
-        has_error = "field-error" in border_class or not text_box.is_output_visible()
-        assert has_error, "Форма принята с невалидным email"
+        expect(text_box.output).to_be_hidden()
+
+    @pytest.mark.regression
+    def test_invalid_email_is_marked_and_not_submitted(self, page: Page) -> None:
+        text_box = TextBoxPage(page).open()
+
+        text_box.fill_form("Test User", "invalid-email", "Address 1", "Address 2").submit()
+
+        expect(text_box.email).to_have_class(re.compile(r"\bfield-error\b"))
+        expect(text_box.output).to_be_hidden()
 
     @pytest.mark.ui
     def test_all_fields_visible(self, page: Page) -> None:
-        """Проверка видимости всех полей формы TextBox."""
-        # Arrange
         text_box = TextBoxPage(page).open()
 
-        # Assert
-        assert text_box.is_visible(text_box.full_name_field), "Поле Full Name не видно"
-        assert text_box.is_visible(text_box.email_field), "Поле Email не видно"
-        assert text_box.is_visible(text_box.current_address_field), "Поле Current Address не видно"
-        assert text_box.is_visible(text_box.permanent_address_field), "Поле Permanent Address не видно"
-        assert text_box.is_visible(text_box.submit_button), "Кнопка Submit не видна"
+        for field in (
+            text_box.full_name,
+            text_box.email,
+            text_box.current_address,
+            text_box.permanent_address,
+            text_box.submit_button,
+        ):
+            expect(field).to_be_visible()
 
 
+@allure.story("Check Box")
 class TestCheckBox:
-    """Тесты для страницы CheckBox."""
-
     @pytest.mark.regression
-    def test_expand_all_and_check_item(self, page: Page) -> None:
-        """TC-002: Развернуть дерево и выбрать элемент."""
-        # Arrange
-        check_box = CheckBoxPage(page).open()
+    def test_check_leaf_item(self, page: Page) -> None:
+        """TC-002: отмеченный элемент попадает в результат."""
+        check_box = CheckBoxPage(page).open().expand_all()
 
-        # Act
-        check_box.expand_all()
-        check_box.check_item("Notes")
+        check_box.check("Notes")
 
-        # Assert
-        selected = check_box.get_selected_items()
-        assert "notes" in selected, f"'notes' не найден в выбранных: {selected}"
+        expect(check_box.checkbox("Notes")).to_have_attribute("aria-checked", "true")
+        expect(check_box.selected).to_have_text(["notes"])
 
     @pytest.mark.regression
     def test_check_parent_selects_children(self, page: Page) -> None:
-        """Выбор родительского элемента выбирает все дочерние."""
-        # Arrange
-        check_box = CheckBoxPage(page).open()
+        check_box = CheckBoxPage(page).open().expand_all()
 
-        # Act
-        check_box.expand_all()
-        check_box.check_item("Desktop")
+        check_box.check("Desktop")
 
-        # Assert
-        selected = check_box.get_selected_items()
-        assert "desktop" in selected, "'desktop' не в выбранных"
-        assert "notes" in selected, "'notes' не в выбранных при выборе Desktop"
-        assert "commands" in selected, "'commands' не в выбранных при выборе Desktop"
+        expect(check_box.selected).to_have_text(["desktop", "notes", "commands"])
 
     @pytest.mark.ui
-    def test_expand_collapse_buttons(self, page: Page) -> None:
-        """Проверка работы кнопок Expand All / Collapse All."""
-        # Arrange
+    def test_expand_and_collapse_tree(self, page: Page) -> None:
         check_box = CheckBoxPage(page).open()
 
-        # Act & Assert — развернуть
         check_box.expand_all()
-        assert check_box.is_visible(check_box.get_checkbox_label("Notes")), "Элемент 'Notes' не виден после Expand All"
+        expect(check_box.node("Notes")).to_be_visible()
 
-        # Act & Assert — свернуть
-        check_box.collapse_all()
-        assert not check_box.is_visible(check_box.get_checkbox_label("Notes")), (
-            "Элемент 'Notes' всё ещё виден после Collapse All"
-        )
+        check_box.toggle("Home")
+        expect(check_box.node("Notes")).to_be_hidden()
 
 
+@allure.story("Radio Button")
 class TestRadioButton:
-    """Тесты для страницы RadioButton."""
-
     @pytest.mark.smoke
-    def test_select_impressive(self, page: Page) -> None:
-        """TC-003: Выбор радиокнопки 'Impressive'."""
-        # Arrange
+    @pytest.mark.parametrize("option", ["Yes", "Impressive"])
+    def test_select_option_shows_result(self, page: Page, option: str) -> None:
+        """TC-003: выбранное значение показывается в результате."""
         radio = RadioButtonPage(page).open()
 
-        # Act
-        radio.select_impressive()
+        radio.select(option)
 
-        # Assert
-        result = radio.get_result_text()
-        assert "Impressive" in result, f"Ожидался 'Impressive', получен: '{result}'"
+        expect(radio.result).to_have_text(option)
 
     @pytest.mark.regression
-    def test_select_yes(self, page: Page) -> None:
-        """Выбор радиокнопки 'Yes'."""
-        # Arrange
+    def test_no_option_is_disabled(self, page: Page) -> None:
         radio = RadioButtonPage(page).open()
 
-        # Act
-        radio.select_yes()
-
-        # Assert
-        result = radio.get_result_text()
-        assert "Yes" in result, f"Ожидался 'Yes', получен: '{result}'"
-
-    @pytest.mark.regression
-    def test_no_radio_is_disabled(self, page: Page) -> None:
-        """Радиокнопка 'No' должна быть заблокирована."""
-        # Arrange
-        radio = RadioButtonPage(page).open()
-
-        # Assert
-        assert radio.is_no_radio_disabled(), "Радиокнопка 'No' доступна, ожидалась заблокированной"
+        expect(radio.radio("No")).to_be_disabled()
 
     @pytest.mark.ui
     def test_all_options_visible(self, page: Page) -> None:
-        """Проверка видимости всех радиокнопок."""
-        # Arrange
         radio = RadioButtonPage(page).open()
 
-        # Assert
-        assert radio.is_radio_visible("Yes"), "Опция 'Yes' не видна"
-        assert radio.is_radio_visible("Impressive"), "Опция 'Impressive' не видна"
-        assert radio.is_radio_visible("No"), "Опция 'No' не видна"
+        for option in ("Yes", "Impressive", "No"):
+            expect(radio.page.get_by_text(option, exact=True)).to_be_visible()
 
 
+@allure.story("Buttons")
 class TestButtons:
-    """Тесты для страницы Buttons."""
-
     @pytest.mark.smoke
     def test_single_click(self, page: Page) -> None:
-        """TC-005a: Проверка обычного клика."""
-        # Arrange
+        """TC-005a."""
         buttons = ButtonsPage(page).open()
 
-        # Act
         buttons.perform_click()
 
-        # Assert
-        message = buttons.get_click_message()
-        assert "dynamic click" in message.lower(), f"Неверное сообщение после клика: '{message}'"
+        expect(buttons.click_message).to_have_text(TestData.EXPECTED_MESSAGES["button_click"])
 
     @pytest.mark.smoke
     def test_double_click(self, page: Page) -> None:
-        """TC-005b: Проверка двойного клика."""
-        # Arrange
+        """TC-005b."""
         buttons = ButtonsPage(page).open()
 
-        # Act
         buttons.perform_double_click()
 
-        # Assert
-        message = buttons.get_double_click_message()
-        assert "double click" in message.lower(), f"Неверное сообщение после двойного клика: '{message}'"
+        expect(buttons.double_click_message).to_have_text(TestData.EXPECTED_MESSAGES["button_double_click"])
 
     @pytest.mark.regression
     def test_right_click(self, page: Page) -> None:
-        """TC-005c: Проверка правого клика."""
-        # Arrange
+        """TC-005c."""
         buttons = ButtonsPage(page).open()
 
-        # Act
         buttons.perform_right_click()
 
-        # Assert
-        message = buttons.get_right_click_message()
-        assert "right click" in message.lower(), f"Неверное сообщение после правого клика: '{message}'"
-
-    @pytest.mark.regression
-    def test_all_buttons_respond(self, page: Page) -> None:
-        """Проверка всех трёх типов кликов за один тест."""
-        # Arrange
-        buttons = ButtonsPage(page).open()
-
-        # Act & Assert — обычный клик
-        buttons.perform_click()
-        assert buttons.get_click_message() != "", "Нет сообщения после обычного клика"
-
-        # Act & Assert — двойной клик
-        buttons.perform_double_click()
-        assert buttons.get_double_click_message() != "", "Нет сообщения после двойного клика"
-
-        # Act & Assert — правый клик
-        buttons.perform_right_click()
-        assert buttons.get_right_click_message() != "", "Нет сообщения после правого клика"
+        expect(buttons.right_click_message).to_have_text(TestData.EXPECTED_MESSAGES["button_right_click"])
 
 
+@allure.story("Web Tables")
 class TestWebTables:
-    """Тесты для страницы Web Tables."""
-
     @pytest.mark.regression
     def test_add_new_record(self, page: Page) -> None:
-        """TC-004: Добавление новой записи в таблицу."""
-        # Arrange
+        """TC-004: новая запись появляется в таблице со всеми введёнными значениями."""
         table = WebTablesPage(page).open()
         data = TestData.webtable_record()
-        initial_count = table.get_row_count()
 
-        # Act
-        table.click_add()
-        table.fill_registration_form(
-            first_name=data["first_name"],
-            last_name=data["last_name"],
-            email=data["email"],
-            age=data["age"],
-            salary=data["salary"],
-            department=data["department"],
-        ).submit_form()
+        table.add_record(**data)
 
-        # Assert
-        assert table.is_record_exists(data["email"]), f"Запись с email '{data['email']}' не найдена в таблице"
-        assert table.get_row_count() == initial_count + 1, "Количество строк не увеличилось на 1"
+        row = table.row(data["email"])
+        expect(row.locator("td")).to_have_text(
+            [data["first_name"], data["last_name"], data["age"], data["email"], data["salary"], data["department"], ""]
+        )
+        expect(table.rows).to_have_count(4)
 
     @pytest.mark.regression
-    def test_search_record(self, page: Page) -> None:
-        """Поиск записи в таблице."""
-        # Arrange
+    def test_search_finds_record(self, page: Page) -> None:
         table = WebTablesPage(page).open()
 
-        # Act — ищем по существующим данным (Cierra)
         table.search("Cierra")
 
-        # Assert
-        rows = table.get_all_rows_data()
-        assert len(rows) >= 1, "Поиск не вернул результатов"
-        assert any("Cierra" in row["first_name"] for row in rows), "Запись 'Cierra' не найдена в результатах поиска"
+        expect(table.rows).to_have_count(1)
+        expect(table.rows.first).to_contain_text("Cierra")
 
     @pytest.mark.ui
     def test_table_has_default_records(self, page: Page) -> None:
-        """Проверка наличия предзаполненных записей в таблице."""
-        # Arrange
         table = WebTablesPage(page).open()
 
-        # Assert
-        rows = table.get_all_rows_data()
-        assert len(rows) >= 3, f"Ожидалось минимум 3 записи, найдено: {len(rows)}"
+        expect(table.rows).to_have_count(3)
 
     @pytest.mark.regression
     def test_delete_record(self, page: Page) -> None:
-        """TC-WT04: Удаление записи из таблицы уменьшает количество строк."""
-        # Arrange
+        """TC-WT04: удалённая запись исчезает, остальные остаются."""
         table = WebTablesPage(page).open()
-        initial_rows = table.get_all_rows_data()
-        initial_count = len(initial_rows)
-        assert initial_count > 0, "Нет записей для удаления"
-        deleted_email = initial_rows[0]["email"]
 
-        # Act — удаляем первую строку
-        table.delete_row_by_index(0)
+        table.delete("cierra@example.com")
 
-        # Assert — web-first: ждём, пока удалённая запись исчезнет из таблицы
-        expect(table.page.get_by_text(deleted_email, exact=True)).to_have_count(0)
-        new_count = table.get_row_count()
-        assert new_count == initial_count - 1, f"Ожидалось {initial_count - 1} строк, найдено: {new_count}"
+        expect(table.row("cierra@example.com")).to_have_count(0)
+        expect(table.rows).to_have_count(2)
 
     @pytest.mark.regression
-    def test_edit_existing_record(self, page: Page) -> None:
-        """TC-WT05: Редактирование существующей записи через кнопку Edit."""
-        # Arrange
+    def test_edit_record(self, page: Page) -> None:
+        """TC-WT05: изменённая зарплата сохраняется в строке."""
         table = WebTablesPage(page).open()
 
-        # Act — открыть форму редактирования первой строки
-        table.page.locator("tbody tr:nth-child(1) [title='Edit']").click()
-        # Assert — форма в модальном окне (#firstName) открылась
-        expect(table.page.locator("#firstName")).to_be_visible()
+        table.edit_salary("cierra@example.com", "99999")
 
-        # Изменить salary
-        table.page.locator("#salary").fill("99999")
-        table.page.locator("#submit").click()
-        expect(table.page.locator("#firstName")).to_be_hidden()
-
-        rows = table.get_all_rows_data()
-        assert any(row["salary"] == "99999" for row in rows), "Изменённое значение salary не сохранилось в таблице"
+        expect(table.row("cierra@example.com").locator("td").nth(4)).to_have_text("99999")
 
     @pytest.mark.regression
-    def test_search_clears_result(self, page: Page) -> None:
-        """Очистка поля поиска восстанавливает записи."""
-        # Arrange
+    def test_clearing_search_restores_records(self, page: Page) -> None:
         table = WebTablesPage(page).open()
-        first_email = table.get_all_rows_data()[0]["email"]
 
-        # Act — поиск по несуществующему значению
         table.search("XXXXXXXXXX_NOTEXIST")
-        assert table.get_row_count() == 0, "Поиск должен был вернуть 0 результатов"
+        expect(table.rows).to_have_count(0)
+        table.search("")
 
-        # Очистить поиск
-        search_box = table.page.locator(table.INPUT_SEARCH)
-        search_box.fill("")
-        expect(search_box).to_have_value("")
-
-        # Assert: записи восстановились (не обязательно точное количество)
-        expect(table.page.get_by_text(first_email, exact=True)).to_be_visible()
+        expect(table.rows).to_have_count(3)

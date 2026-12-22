@@ -1,94 +1,36 @@
-"""Страница Upload and Download — загрузка и скачивание файлов."""
+"""Страница Upload and Download."""
 
-import os
 from pathlib import Path
+from typing import Self
 
-from playwright.sync_api import Download, Locator, Page
+from playwright.sync_api import Download, Locator
 
 from pages.base_page import BasePage
 
 
 class UploadDownloadPage(BasePage):
-    """Page Object для страницы https://demoqa.com/upload-download.
+    """https://demoqa.com/upload-download."""
 
-    Демонстрирует два Playwright-паттерна:
-    - page.expect_download() для перехвата скачивания файлов.
-    - set_input_files() для имитации file upload без реального диалога.
-    """
+    path = "/upload-download"
 
-    BUTTON_DOWNLOAD = "#downloadButton"
-    INPUT_UPLOAD = "#uploadFile"
-    UPLOAD_RESULT = "#uploadedFilePath"
-
-    def __init__(self, page: Page) -> None:
-        super().__init__(page)
-
-    def open(self) -> "UploadDownloadPage":
-        """Открыть страницу Upload and Download."""
-        super().open("/upload-download")
-        return self
+    @property
+    def download_button(self) -> Locator:
+        return self.page.locator("#downloadButton")
 
     @property
     def upload_input(self) -> Locator:
-        """Скрытый input[type=file] для загрузки."""
-        return self.page.locator(self.INPUT_UPLOAD)
+        return self.page.locator("#uploadFile")
 
     @property
     def upload_result(self) -> Locator:
-        """Блок с именем загруженного файла."""
-        return self.page.locator(self.UPLOAD_RESULT)
+        """Путь загруженного файла (`C:\\fakepath\\<имя>`)."""
+        return self.page.locator("#uploadedFilePath")
 
-    def download_file(self) -> Download:
-        """Нажать Download и перехватить объект скачивания.
+    def download(self) -> Download:
+        with self.page.expect_download() as download:
+            self.download_button.click()
+        return download.value
 
-        Returns:
-            Объект Playwright Download для дальнейшей работы (save_as, path, etc.).
-        """
-        with self.page.expect_download() as download_info:
-            self.click(self.page.locator(self.BUTTON_DOWNLOAD))
-        return download_info.value
-
-    def download_and_save(self, dest_path: str) -> str:
-        """Скачать файл и сохранить в указанный путь.
-
-        Args:
-            dest_path: Путь для сохранения файла.
-
-        Returns:
-            Путь к сохранённому файлу.
-        """
-        download = self.download_file()
-        download.save_as(dest_path)
-        return dest_path
-
-    def upload_file(self, file_path: str) -> "UploadDownloadPage":
-        """Загрузить файл через set_input_files (без диалога ОС).
-
-        Args:
-            file_path: Абсолютный путь к загружаемому файлу.
-
-        Returns:
-            Экземпляр UploadDownloadPage для chaining.
-        """
-        self.upload_input.set_input_files(file_path)
-        self.wait_for_element(self.upload_result)
+    def upload(self, file: Path) -> Self:
+        self.upload_input.set_input_files(file)
         return self
-
-    def get_uploaded_filename(self) -> str:
-        """Получить имя загруженного файла из блока результата.
-
-        Returns:
-            Имя файла (последняя часть пути).
-        """
-        result_text = self.get_text(self.upload_result)
-        return Path(result_text).name if result_text else ""
-
-    def is_upload_result_visible(self) -> bool:
-        """Проверить, отображается ли результат загрузки."""
-        return self.is_visible(self.upload_result)
-
-    @staticmethod
-    def remove_file(path: str) -> None:
-        """Удалить файл если существует."""
-        if os.path.exists(path):
-            os.remove(path)

@@ -1,87 +1,49 @@
-"""Страница Buttons — проверка типов кликов."""
+"""Страница Buttons — три вида кликов."""
 
-from playwright.sync_api import Locator, Page
+from typing import Self
+
+from playwright.sync_api import Locator
 
 from pages.base_page import BasePage
 
 
 class ButtonsPage(BasePage):
-    """Page Object для страницы https://demoqa.com/buttons."""
+    """https://demoqa.com/buttons."""
 
-    # --- Локаторы: кнопки ---
-    BUTTON_DOUBLE_CLICK = "#doubleClickBtn"
-    BUTTON_RIGHT_CLICK = "#rightClickBtn"
-    BUTTON_CLICK = "//button[text()='Click Me']"
-
-    # --- Локаторы: сообщения ---
-    MESSAGE_DOUBLE_CLICK = "#doubleClickMessage"
-    MESSAGE_RIGHT_CLICK = "#rightClickMessage"
-    MESSAGE_CLICK = "#dynamicClickMessage"
-
-    def __init__(self, page: Page) -> None:
-        super().__init__(page)
-
-    def open(self) -> "ButtonsPage":
-        """Открыть страницу Buttons."""
-        super().open("/buttons")
-        return self
-
-    # --- Свойства ---
-
-    @property
-    def double_click_button(self) -> Locator:
-        """Кнопка для двойного клика."""
-        return self.page.locator(self.BUTTON_DOUBLE_CLICK)
-
-    @property
-    def right_click_button(self) -> Locator:
-        """Кнопка для правого клика."""
-        return self.page.locator(self.BUTTON_RIGHT_CLICK)
+    path = "/buttons"
 
     @property
     def click_button(self) -> Locator:
-        """Кнопка для обычного клика."""
-        return self.page.locator(self.BUTTON_CLICK)
+        return self.page.get_by_role("button", name="Click Me", exact=True)
 
-    # --- Действия ---
+    @property
+    def double_click_button(self) -> Locator:
+        return self.page.get_by_role("button", name="Double Click Me")
 
-    def perform_double_click(self) -> "ButtonsPage":
-        """Выполнить двойной клик по кнопке.
+    @property
+    def right_click_button(self) -> Locator:
+        return self.page.get_by_role("button", name="Right Click Me")
 
-        Returns:
-            Экземпляр ButtonsPage для chaining.
-        """
-        self.double_click_button.dblclick(timeout=5000)
+    @property
+    def click_message(self) -> Locator:
+        return self.page.locator("#dynamicClickMessage")
+
+    @property
+    def double_click_message(self) -> Locator:
+        return self.page.locator("#doubleClickMessage")
+
+    @property
+    def right_click_message(self) -> Locator:
+        return self.page.locator("#rightClickMessage")
+
+    def perform_click(self) -> Self:
+        self.click_button.click()
         return self
 
-    def perform_right_click(self) -> "ButtonsPage":
-        """Выполнить правый клик по кнопке.
-
-        Returns:
-            Экземпляр ButtonsPage для chaining.
-        """
-        self.right_click_button.click(button="right", timeout=5000)
+    def perform_double_click(self) -> Self:
+        self.double_click_button.dblclick()
         return self
 
-    def perform_click(self) -> "ButtonsPage":
-        """Выполнить обычный клик по кнопке.
-
-        Returns:
-            Экземпляр ButtonsPage для chaining.
-        """
-        self.click(self.click_button)
+    def perform_right_click(self) -> Self:
+        self.right_click_button.click(button="right")
         return self
-
-    # --- Валидация ---
-
-    def get_double_click_message(self) -> str:
-        """Получить сообщение после двойного клика."""
-        return self.get_text(self.page.locator(self.MESSAGE_DOUBLE_CLICK))
-
-    def get_right_click_message(self) -> str:
-        """Получить сообщение после правого клика."""
-        return self.get_text(self.page.locator(self.MESSAGE_RIGHT_CLICK))
-
-    def get_click_message(self) -> str:
-        """Получить сообщение после обычного клика."""
-        return self.get_text(self.page.locator(self.MESSAGE_CLICK))
