@@ -8,20 +8,13 @@ import pytest
 from playwright.sync_api import BrowserContext, Page, expect
 
 from api.bookstore_client import BookStoreClient
-from api.models import Book, BookList, UserProfile
+from api.models import Book, UserProfile
 from config.settings import Settings
 from config.test_data import TestData
 from pages.book_store.login_page import LoginPage
 from pages.book_store.profile_page import ProfilePage
 
 pytestmark = allure.feature("Book Store: API + UI")
-
-
-@pytest.fixture
-def book(bookstore: BookStoreClient) -> Book:
-    resp = bookstore.get_books()
-    assert resp.status == 200, f"GET /Books: {resp.status} {resp.text()}"
-    return BookList.model_validate(resp.json()).books[0]
 
 
 class TestBookStoreHybrid:

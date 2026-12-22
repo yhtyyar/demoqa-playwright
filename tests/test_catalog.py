@@ -14,13 +14,6 @@ from pages.book_store.books_page import BooksPage
 pytestmark = allure.feature("Book Store: catalogue")
 
 
-@pytest.fixture(scope="module")
-def catalog(bookstore: BookStoreClient) -> BookList:
-    resp = bookstore.get_books()
-    assert resp.status == 200, f"GET /Books: {resp.status} {resp.text()}"
-    return BookList.model_validate(resp.json())
-
-
 @allure.story("Catalogue list")
 class TestCatalogList:
     @pytest.mark.smoke

@@ -16,13 +16,6 @@ from utils.logger import logger
 pytestmark = [pytest.mark.api, allure.feature("Book Store API")]
 
 
-@pytest.fixture(scope="module")
-def catalog(bookstore: BookStoreClient) -> BookList:
-    resp = bookstore.get_books()
-    assert resp.status == 200, f"GET /Books: {resp.status} {resp.text()}"
-    return BookList.model_validate(resp.json())
-
-
 def assert_error(resp: APIResponse, status: int, code: str) -> ApiError:
     assert resp.status == status, f"Expected HTTP {status}, got {resp.status}: {resp.text()}"
     error = ApiError.model_validate(resp.json())
