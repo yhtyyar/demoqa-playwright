@@ -31,6 +31,11 @@ class BookStoreClient:
         with allure.step(f"API: generate token for {username}"):
             return self.request.post("/Account/v1/GenerateToken", data={"userName": username, "password": password})
 
+    def is_authorized(self, username: str, password: str) -> APIResponse:
+        """`true` only for a user who has a valid token issued by GenerateToken."""
+        with allure.step(f"API: check authorization of {username}"):
+            return self.request.post("/Account/v1/Authorized", data={"userName": username, "password": password})
+
     def get_user(self, user_id: str, token: str | None) -> APIResponse:
         with allure.step(f"API: get profile {user_id}"):
             return self.request.get(f"/Account/v1/User/{user_id}", headers=self._auth(token))
@@ -54,3 +59,21 @@ class BookStoreClient:
         with allure.step(f"API: add books {isbns} to user {user_id}"):
             payload = {"userId": user_id, "collectionOfIsbns": [{"isbn": i} for i in isbns]}
             return self.request.post("/BookStore/v1/Books", data=payload, headers=self._auth(token))
+
+    def replace_book(self, user_id: str, token: str | None, old_isbn: str, new_isbn: str) -> APIResponse:
+        with allure.step(f"API: replace book {old_isbn} with {new_isbn} for user {user_id}"):
+            return self.request.put(
+                f"/BookStore/v1/Books/{old_isbn}",
+                data={"userId": user_id, "isbn": new_isbn},
+                headers=self._auth(token),
+            )
+
+    def delete_book(self, user_id: str, token: str | None, isbn: str) -> APIResponse:
+        with allure.step(f"API: delete book {isbn} of user {user_id}"):
+            return self.request.delete(
+                "/BookStore/v1/Book", data={"isbn": isbn, "userId": user_id}, headers=self._auth(token)
+            )
+
+    def delete_all_books(self, user_id: str, token: str | None) -> APIResponse:
+        with allure.step(f"API: delete all books of user {user_id}"):
+            return self.request.delete("/BookStore/v1/Books", params={"UserId": user_id}, headers=self._auth(token))

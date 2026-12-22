@@ -4,6 +4,7 @@ import json
 import platform
 import re
 from collections.abc import Iterator
+from contextlib import contextmanager
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
@@ -131,31 +132,55 @@ def bookstore(pw: Playwright) -> Iterator[BookStoreClient]:
     request.dispose()
 
 
-@pytest.fixture
-def api_user(bookstore: BookStoreClient) -> Iterator[dict[str, Any]]:
-    """A user created through the API, with a token. Deleted after the test."""
+@contextmanager
+def _temporary_user(bookstore: BookStoreClient, issue_token: bool) -> Iterator[dict[str, Any]]:
+    """Create a user through the API and delete it afterwards; optionally issue a token right away."""
     creds = TestData.bookstore_credentials()
     with allure.step("Precondition: user created via API"):
         created = bookstore.create_user(creds["username"], creds["password"])
         assert created.status == 201, f"User not created: {created.status} {created.text()}"
-        token = bookstore.generate_token(creds["username"], creds["password"]).json()
-        assert token["status"] == "Success", f"Token not issued: {token}"
-    user = {**creds, "user_id": created.json()["userID"], "token": token["token"], "expires": token["expires"]}
-    yield user
+    user: dict[str, Any] = {**creds, "user_id": created.json()["userID"]}
+    try:
+        if issue_token:
+            token = bookstore.generate_token(creds["username"], creds["password"]).json()
+            assert token["status"] == "Success", f"Token not issued: {token}"
+            user |= {"token": token["token"], "expires": token["expires"]}
+        yield user
+    finally:
+        with allure.step("Cleanup: user deleted via API"):
+            # Fresh token: a UI login in the test issues a new one and invalidates the old one.
+            # A network failure in teardown must not turn a passed test into an error.
+            try:
+                fresh = bookstore.generate_token(user["username"], user["password"]).json().get("token")
+                if not fresh:
+                    logger.warning("User %s not deleted: token not issued", user["username"])
+                else:
+                    resp = bookstore.delete_user(user["user_id"], fresh)
+                    if resp.status != 204:
+                        logger.warning("User %s not deleted: %s %s", user["username"], resp.status, resp.text())
+            except PlaywrightError as exc:
+                logger.warning("User %s not deleted: %s", user["username"], exc)
 
-    with allure.step("Cleanup: user deleted via API"):
-        # Fresh token: a UI login in the test issues a new one and invalidates the old one.
-        # A network failure in teardown must not turn a passed test into an error.
-        try:
-            fresh = bookstore.generate_token(user["username"], user["password"]).json().get("token")
-            if not fresh:
-                logger.warning("User %s not deleted: token not issued", user["username"])
-                return
-            resp = bookstore.delete_user(user["user_id"], fresh)
-            if resp.status != 204:
-                logger.warning("User %s not deleted: %s %s", user["username"], resp.status, resp.text())
-        except PlaywrightError as exc:
-            logger.warning("User %s not deleted: %s", user["username"], exc)
+
+@pytest.fixture
+def registered_user(bookstore: BookStoreClient) -> Iterator[dict[str, Any]]:
+    """A user created through the API, no token issued yet. Deleted after the test."""
+    with _temporary_user(bookstore, issue_token=False) as user:
+        yield user
+
+
+@pytest.fixture
+def api_user(bookstore: BookStoreClient) -> Iterator[dict[str, Any]]:
+    """A user created through the API, with a token. Deleted after the test."""
+    with _temporary_user(bookstore, issue_token=True) as user:
+        yield user
+
+
+@pytest.fixture
+def other_api_user(bookstore: BookStoreClient) -> Iterator[dict[str, Any]]:
+    """A second user with a token, for tests that touch someone else's data."""
+    with _temporary_user(bookstore, issue_token=True) as user:
+        yield user
 
 
 # --- Reporting ---

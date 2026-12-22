@@ -1,5 +1,6 @@
 """demoqa Book Store API tests: contract (pydantic), statuses, error codes."""
 
+from collections.abc import Callable
 from typing import Any
 
 import allure
@@ -93,6 +94,29 @@ class TestAccount:
         assert token.status == "Failed", f"A token was issued for a wrong password: {token}"
         assert token.token is None, f"A token was issued for a wrong password: {token}"
 
+    def test_user_without_token_is_not_authorized(
+        self, bookstore: BookStoreClient, registered_user: dict[str, Any]
+    ) -> None:
+        resp = bookstore.is_authorized(registered_user["username"], registered_user["password"])
+        assert resp.status == 200, f"POST /Authorized: {resp.status} {resp.text()}"
+        assert resp.json() is False, f"A user who never got a token is authorized: {resp.text()}"
+
+    def test_user_with_token_is_authorized(self, bookstore: BookStoreClient, api_user: dict[str, Any]) -> None:
+        resp = bookstore.is_authorized(api_user["username"], api_user["password"])
+        assert resp.status == 200, f"POST /Authorized: {resp.status} {resp.text()}"
+        assert resp.json() is True, f"A user with a token is not authorized: {resp.text()}"
+
+    def test_authorization_check_rejects_wrong_password(
+        self, bookstore: BookStoreClient, api_user: dict[str, Any]
+    ) -> None:
+        assert_error(bookstore.is_authorized(api_user["username"], "Wr0ng!pass"), 404, "1207")
+
+    def test_authorization_check_requires_credentials(self, bookstore: BookStoreClient) -> None:
+        assert_error(bookstore.is_authorized("", ""), 400, "1200")
+
+    def test_garbage_token_is_rejected(self, bookstore: BookStoreClient, api_user: dict[str, Any]) -> None:
+        assert_error(bookstore.get_user(api_user["user_id"], token="not-a-token"), 401, "1200")
+
     def test_profile_requires_token(self, bookstore: BookStoreClient, api_user: dict[str, Any]) -> None:
         assert_error(bookstore.get_user(api_user["user_id"], token=None), 401, "1200")
 
@@ -116,3 +140,107 @@ class TestCollection:
         first = bookstore.add_books(api_user["user_id"], api_user["token"], [isbn])
         assert first.status == 201, f"First add: {first.status} {first.text()}"
         assert_error(bookstore.add_books(api_user["user_id"], api_user["token"], [isbn]), 400, "1210")
+
+    def test_replaced_book_takes_the_place_of_the_old_one(
+        self, bookstore: BookStoreClient, api_user: dict[str, Any], catalog: BookList
+    ) -> None:
+        old, new = catalog.books[0], catalog.books[1]
+        added = bookstore.add_books(api_user["user_id"], api_user["token"], [old.isbn])
+        assert added.status == 201, f"POST /Books: {added.status} {added.text()}"
+
+        resp = bookstore.replace_book(api_user["user_id"], api_user["token"], old.isbn, new.isbn)
+
+        assert resp.status == 200, f"PUT /Books/{old.isbn}: {resp.status} {resp.text()}"
+        assert [b.isbn for b in UserProfile.model_validate(resp.json()).books] == [new.isbn], resp.text()
+        profile = UserProfile.model_validate(bookstore.get_user(api_user["user_id"], api_user["token"]).json())
+        assert [b.isbn for b in profile.books] == [new.isbn], f"Collection after replacing: {profile.books}"
+
+    def test_book_outside_the_collection_cannot_be_replaced(
+        self, bookstore: BookStoreClient, api_user: dict[str, Any], catalog: BookList
+    ) -> None:
+        old, new = catalog.books[0], catalog.books[1]
+        assert_error(bookstore.replace_book(api_user["user_id"], api_user["token"], old.isbn, new.isbn), 400, "1206")
+
+    def test_book_cannot_be_replaced_with_unknown_isbn(
+        self, bookstore: BookStoreClient, api_user: dict[str, Any], catalog: BookList
+    ) -> None:
+        isbn = catalog.books[0].isbn
+        added = bookstore.add_books(api_user["user_id"], api_user["token"], [isbn])
+        assert added.status == 201, f"POST /Books: {added.status} {added.text()}"
+        assert_error(bookstore.replace_book(api_user["user_id"], api_user["token"], isbn, "0000000000000"), 400, "1205")
+
+    def test_replace_requires_token(
+        self, bookstore: BookStoreClient, api_user: dict[str, Any], catalog: BookList
+    ) -> None:
+        old, new = catalog.books[0], catalog.books[1]
+        assert_error(bookstore.replace_book(api_user["user_id"], None, old.isbn, new.isbn), 401, "1200")
+
+    def test_deleted_book_leaves_the_profile(
+        self, bookstore: BookStoreClient, api_user: dict[str, Any], catalog: BookList
+    ) -> None:
+        isbn = catalog.books[0].isbn
+        added = bookstore.add_books(api_user["user_id"], api_user["token"], [isbn])
+        assert added.status == 201, f"POST /Books: {added.status} {added.text()}"
+
+        resp = bookstore.delete_book(api_user["user_id"], api_user["token"], isbn)
+
+        assert resp.status == 204, f"DELETE /Book: {resp.status} {resp.text()}"
+        profile = UserProfile.model_validate(bookstore.get_user(api_user["user_id"], api_user["token"]).json())
+        assert profile.books == [], f"The book stayed in the collection: {profile.books}"
+
+    def test_book_outside_the_collection_cannot_be_deleted(
+        self, bookstore: BookStoreClient, api_user: dict[str, Any], catalog: BookList
+    ) -> None:
+        assert_error(bookstore.delete_book(api_user["user_id"], api_user["token"], catalog.books[0].isbn), 400, "1206")
+
+    def test_delete_all_books_empties_the_collection(
+        self, bookstore: BookStoreClient, api_user: dict[str, Any], catalog: BookList
+    ) -> None:
+        isbns = [b.isbn for b in catalog.books[:2]]
+        added = bookstore.add_books(api_user["user_id"], api_user["token"], isbns)
+        assert added.status == 201, f"POST /Books: {added.status} {added.text()}"
+
+        resp = bookstore.delete_all_books(api_user["user_id"], api_user["token"])
+
+        assert resp.status == 204, f"DELETE /Books: {resp.status} {resp.text()}"
+        profile = UserProfile.model_validate(bookstore.get_user(api_user["user_id"], api_user["token"]).json())
+        assert profile.books == [], f"Collection after deleting all: {profile.books}"
+
+    def test_delete_requires_token(
+        self, bookstore: BookStoreClient, api_user: dict[str, Any], catalog: BookList
+    ) -> None:
+        assert_error(bookstore.delete_book(api_user["user_id"], None, catalog.books[0].isbn), 401, "1200")
+
+
+FOREIGN_ACCESS: dict[str, Callable[[BookStoreClient, str, str, str], APIResponse]] = {
+    "read_profile": lambda api, owner_id, token, isbn: api.get_user(owner_id, token),
+    "add_book": lambda api, owner_id, token, isbn: api.add_books(owner_id, token, [isbn]),
+    "replace_book": lambda api, owner_id, token, isbn: api.replace_book(owner_id, token, isbn, isbn),
+    "delete_book": lambda api, owner_id, token, isbn: api.delete_book(owner_id, token, isbn),
+    "delete_all_books": lambda api, owner_id, token, isbn: api.delete_all_books(owner_id, token),
+    "delete_user": lambda api, owner_id, token, isbn: api.delete_user(owner_id, token),
+}
+
+
+@allure.story("Access to other users' data")
+class TestForeignAccess:
+    @pytest.mark.parametrize("action", FOREIGN_ACCESS, ids=list(FOREIGN_ACCESS))
+    def test_token_of_another_user_is_rejected(
+        self,
+        bookstore: BookStoreClient,
+        api_user: dict[str, Any],
+        other_api_user: dict[str, Any],
+        catalog: BookList,
+        action: str,
+    ) -> None:
+        resp = FOREIGN_ACCESS[action](bookstore, api_user["user_id"], other_api_user["token"], catalog.books[0].isbn)
+
+        assert_error(resp, 401, "1200")
+
+    def test_rejected_foreign_access_leaves_the_owner_intact(
+        self, bookstore: BookStoreClient, api_user: dict[str, Any], other_api_user: dict[str, Any]
+    ) -> None:
+        bookstore.delete_user(api_user["user_id"], other_api_user["token"])
+
+        resp = bookstore.get_user(api_user["user_id"], api_user["token"])
+        assert resp.status == 200, f"The owner's profile after a foreign delete attempt: {resp.status} {resp.text()}"
