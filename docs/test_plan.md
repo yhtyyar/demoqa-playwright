@@ -1,106 +1,106 @@
-# Тест-план: Автоматизация тестирования DemoQA
+# Test plan: DemoQA test automation
 
-## 1. Введение
+## 1. Introduction
 
-### 1.1 Цель
+### 1.1 Goal
 
-Создание фреймворка автоматизированного тестирования для сайта <https://demoqa.com/>
-с использованием Playwright + Python + pytest.
+Build an automated testing framework for <https://demoqa.com/> with Playwright + Python + pytest.
 
-### 1.2 Область тестирования
+### 1.2 Scope
 
-- **Elements:** TextBox, CheckBox, RadioButton, WebTables, Buttons, Links
+- **Elements:** Text Box, Check Box, Radio Button, Web Tables, Buttons, Links, Upload and Download, Dynamic Properties
 - **Forms:** Practice Form
-- **Alerts, Frame & Windows:** Alerts, Browser Windows
-- **Widgets:** DatePicker, Select Menu
+- **Alerts, Frame & Windows:** Alerts, Browser Windows, Frames, Nested Frames, Modal Dialogs
+- **Widgets:** Accordian, Date Picker, Slider
+- **Book Store:** API contract tests (pydantic) and hybrid API + UI scenarios
 
-### 1.3 Не входит в область
+### 1.3 Out of scope
 
-- Производительность и нагрузочное тестирование
-- Тестирование безопасности (кроме базовых проверок)
-- Мобильное тестирование
-- Book Store Application (требует авторизации)
+- Performance and load testing
+- Security testing (beyond basic checks)
+- Mobile testing
 
-## 2. Подход к тестированию
+## 2. Test approach
 
-### 2.1 Типы тестов
+### 2.1 Test types
 
-| Тип        | Описание                | Приоритет |
-|------------|-------------------------|-----------|
-| Smoke      | Критический функционал  | P0        |
-| Regression | Основной функционал     | P1        |
-| UI/UX      | Валидация элементов     | P2        |
+| Type       | Description             | Priority |
+|------------|-------------------------|----------|
+| Smoke      | Critical functionality  | P0       |
+| Regression | Core functionality      | P1       |
+| UI/UX      | Element validation      | P2       |
 
-### 2.2 Паттерны
+### 2.2 Patterns
 
-- **Page Object Model (POM)** — инкапсуляция логики страниц
-- **Data-Driven Testing** — параметризация тестовых данных через Faker
-- **Fixture-based** — управление состоянием через pytest fixtures
+- **Page Object Model (POM)** — encapsulates page logic
+- **Data-driven testing** — parametrisation and Faker-generated data
+- **Fixture-based** — state management through pytest fixtures
 
-## 3. Окружение
+## 3. Environment
 
-### 3.1 Требования
+### 3.1 Requirements
 
-- Python 3.11+
+- Python 3.11+ (CI runs 3.12)
 - Playwright 1.66, pytest 9
-- allure-pytest (отчёты), pytest-xdist (параллельный запуск), pytest-rerunfailures (повторы только в CI)
-- ruff и mypy (качество кода)
+- allure-pytest (reports), pytest-xdist (parallel runs), pytest-rerunfailures (reruns in CI only)
+- ruff and mypy (code quality)
 
-### 3.2 Кросс-браузерное тестирование
+### 3.2 Cross-browser testing
 
-Тесты запускаются на 3 движках Playwright, покрывающих все основные браузеры:
+Tests run on 3 Playwright engines that cover all major browsers:
 
-| Движок   | Env `BROWSER` | Покрываемые браузеры                          |
-|----------|---------------|-----------------------------------------------|
-| Blink    | `chromium`    | Google Chrome, Яндекс Браузер, Microsoft Edge |
-| Gecko    | `firefox`     | Mozilla Firefox                               |
-| WebKit   | `webkit`      | Safari (macOS, iOS)                           |
+| Engine | Env `BROWSER` | Browsers covered                              |
+|--------|---------------|-----------------------------------------------|
+| Blink  | `chromium`    | Google Chrome, Yandex Browser, Microsoft Edge |
+| Gecko  | `firefox`     | Mozilla Firefox                               |
+| WebKit | `webkit`      | Safari (macOS, iOS)                           |
 
-- **Pull request:** smoke на Chromium + API
-- **main / ручной запуск:** весь UI на Chromium, Firefox и WebKit
-- **BROWSER_CHANNEL:** позволяет запустить реальный Chrome (`chrome`) или Edge (`msedge`)
+- **Pull request:** smoke on Chromium + API
+- **main / manual run:** the whole UI on Chromium, Firefox and WebKit
+- **BROWSER_CHANNEL:** runs a real Chrome (`chrome`) or Edge (`msedge`)
 
-### 3.3 Контейнеризация
+### 3.3 Containerisation
 
-- **Docker:** образ на базе `mcr.microsoft.com/playwright/python:v1.66.1-noble`
-- **Docker Compose:** сервисы smoke, api и по одному на движок
-- **Изоляция:** тесты запускаются от непривилегированного пользователя
-- **Отчёты:** монтируются через volume на хост-машину
+- **Docker:** an image based on `mcr.microsoft.com/playwright/python:v1.66.1-noble`
+- **Docker Compose:** smoke and api services, plus one per engine
+- **Isolation:** tests run as an unprivileged user
+- **Reports:** mounted to the host through a volume
 
 ### 3.4 CI/CD
 
-- **GitHub Actions:** lint (ruff, mypy) → API и UI (матрица браузеров) → публикация результатов и Allure-отчёта
-- **Pull request:** lint, сборка образа, API, smoke на Chromium
-- **Push в main / ручной запуск:** весь UI по трём движкам; в ручном запуске маркер задаётся вводом `marker`
-- **Артефакты:** JUnit XML, скриншоты и трейсы упавших тестов (14 дней)
-- **Allure-отчёт:** ветка `gh-pages` → GitHub Pages (результаты всех браузеров в одном отчёте)
+- **GitHub Actions:** lint (ruff, mypy) → API and UI (browser matrix) → publishing of results and the Allure report
+- **Pull request:** lint, image build, API, smoke on Chromium
+- **Push to main:** the whole UI on all three engines and the Allure publish
+- **Manual run:** the same checks; the `marker` input sets the marker expression; the Allure report is not published
+- **Artifacts:** JUnit XML, screenshots and traces of failed tests (14 days)
+- **Allure report:** `gh-pages` branch → GitHub Pages (results of all browsers in one report)
 
-## 4. Критерии входа / выхода
+## 4. Entry / exit criteria
 
-### 4.1 Критерии входа
+### 4.1 Entry criteria
 
-- Стабильная версия сайта доступна
-- Тестовое окружение настроено
-- Зависимости установлены
+- A stable version of the site is available
+- The test environment is configured
+- Dependencies are installed
 
-### 4.2 Критерии выхода
+### 4.2 Exit criteria
 
-- Smoke-тесты: 100% pass
-- Regression-тесты: ≥95% pass
-- Критические баги задокументированы
+- Smoke tests: 100% pass
+- Regression tests: ≥95% pass
+- Critical bugs are documented
 
-## 5. Риски
+## 5. Risks
 
-| Риск                    | Вероятность | Митигация                              |
-|-------------------------|-------------|----------------------------------------|
-| Изменение селекторов    | Средняя     | Ролевые локаторы и ARIA, автоожидание  |
-| Изменение title/текстов | Средняя     | Проверять URL и элементы, не title     |
-| CAPTCHA                 | Низкая      | Исключение из автоматизации            |
-| Нестабильность сети     | Средняя     | Повторы только в CI, каждый виден в Summary |
-| Рекламные баннеры       | Высокая     | Блокировка хостов в `context.route`, скрытие контейнеров init-скриптом |
+| Risk                    | Likelihood | Mitigation                                    |
+|-------------------------|------------|-----------------------------------------------|
+| Selector changes        | Medium     | Role locators and ARIA, auto-waiting          |
+| Title/text changes      | Medium     | Check the URL and elements, not the title     |
+| CAPTCHA                 | Low        | Excluded from automation                      |
+| Network instability     | Medium     | Reruns in CI only, each one visible in the Summary |
+| Ad banners              | High       | Hosts blocked in `context.route`, containers hidden by an init script |
 
-## 6. Метрики
+## 6. Metrics (targets)
 
-- **Покрытие тестами:** ≥80% критического функционала
-- **Время выполнения:** ≤10 минут (full suite)
-- **Стабильность:** ≤5% flaky-тестов
+- **Coverage:** ≥80% of critical functionality
+- **Run time:** ≤10 minutes (full suite)
+- **Stability:** ≤5% flaky tests
