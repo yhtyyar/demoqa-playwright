@@ -1,5 +1,6 @@
 """Book Store: hybrid scenarios — data is prepared through the API and checked in the UI, and the other way round."""
 
+import re
 from typing import Any
 
 import allure
@@ -9,6 +10,7 @@ from playwright.sync_api import BrowserContext, Page, expect
 from api.bookstore_client import BookStoreClient
 from api.models import Book, BookList, UserProfile
 from config.settings import Settings
+from config.test_data import TestData
 from pages.book_store.login_page import LoginPage
 from pages.book_store.profile_page import ProfilePage
 
@@ -30,6 +32,51 @@ class TestBookStoreHybrid:
 
         expect(page).to_have_url(f"{Settings.BASE_URL}/profile")
         expect(ProfilePage(page).user_name).to_have_text(api_user["username"])
+
+    @pytest.mark.regression
+    def test_unknown_user_cannot_log_in(self, page: Page) -> None:
+        credentials = TestData.bookstore_credentials()
+
+        LoginPage(page).open().login(credentials["username"], credentials["password"])
+
+        expect(LoginPage(page).error_message).to_have_text("Invalid username or password!")
+        expect(page).to_have_url(f"{Settings.BASE_URL}/login")
+
+    @pytest.mark.regression
+    def test_wrong_password_is_rejected(self, page: Page, api_user: dict[str, Any]) -> None:
+        LoginPage(page).open().login(api_user["username"], "Wr0ng!pass")
+
+        expect(LoginPage(page).error_message).to_have_text("Invalid username or password!")
+        expect(page).to_have_url(f"{Settings.BASE_URL}/login")
+
+    @pytest.mark.regression
+    def test_empty_login_form_marks_both_fields_invalid(self, page: Page) -> None:
+        login = LoginPage(page).open()
+
+        login.login_button.click()
+
+        expect(login.username_field).to_have_class(re.compile(r"\bis-invalid\b"))
+        expect(login.password_field).to_have_class(re.compile(r"\bis-invalid\b"))
+        expect(page).to_have_url(f"{Settings.BASE_URL}/login")
+
+    @pytest.mark.regression
+    def test_logout_returns_to_the_login_page(self, page: Page, logged_in_context: BrowserContext) -> None:
+        profile = ProfilePage(page).open()
+        expect(profile.logout_button).to_be_visible()
+
+        profile.logout_button.click()
+
+        expect(page).to_have_url(f"{Settings.BASE_URL}/login")
+
+    @pytest.mark.regression
+    def test_profile_is_closed_after_logout(self, page: Page, logged_in_context: BrowserContext) -> None:
+        profile = ProfilePage(page).open()
+        profile.logout_button.click()
+        expect(page).to_have_url(f"{Settings.BASE_URL}/login")
+
+        profile.open()
+
+        expect(profile.user_name).to_be_hidden()
 
     @pytest.mark.regression
     def test_book_added_via_api_is_shown_in_profile(

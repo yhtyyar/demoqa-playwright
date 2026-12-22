@@ -21,6 +21,10 @@ class ProfilePage(BasePage):
     def user_name(self) -> Locator:
         return self.page.locator("#userName-value")
 
+    @property
+    def logout_button(self) -> Locator:
+        return self.page.get_by_role("button", name="Logout")
+
     def book_link(self, title: str) -> Locator:
         return self.page.get_by_role("link", name=title, exact=True)
 
