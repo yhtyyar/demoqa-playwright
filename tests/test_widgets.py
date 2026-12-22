@@ -130,7 +130,7 @@ class TestProgressBar:
 
     @pytest.mark.regression
     def test_stopped_bar_holds_its_value_and_start_resumes_it(self, page: Page) -> None:
-        """The page clock is faked, so time moves only when the test says so: no real waiting, no race."""
+        """The page clock is faked: run_for() jumps ahead without real waiting, so a held value proves the pause."""
         progress = ProgressBarPage(page).open()
         page.clock.install()
 

@@ -40,9 +40,12 @@ published from `main` (see [Reports](#reports)).
 - **Reruns exist only in CI and only for infrastructure errors.** demoqa sometimes resets the connection for its
   JavaScript bundle, which leaves a blank page or breaks an API call. `BasePage.open()` turns that into a
   `SiteUnavailableError`, the API client into an `ApiRequestError`, and CI (`pytest-rerunfailures`, 2 retries,
-  `--only-rerun`) reruns only those and `net::ERR_` / `ECONNRESET` errors. A failed assertion is never rerun, so a real
-  defect cannot be turned green by retrying. Every rerun is listed in the job Summary as flaky, and Allure files
-  infrastructure failures under "Site unavailable / network". Locally nothing is rerun.
+  `--only-rerun`) reruns only those and `net::ERR_` / `ECONNRESET` errors. A failed assertion in a test is never rerun.
+  The trade-off: an app that does not render at all is classed as "site unavailable" and retried, so an intermittent
+  defect of that kind could pass on a retry; a stable one stays red. Every rerun is listed in the job Summary as
+  flaky, and Allure files infrastructure failures under "Site unavailable / network". Locally nothing is rerun, and a
+  failed session-scoped fixture (for example the book catalog) is cached by pytest, so one network error fails every
+  test of that worker that needs it; rerun the failed tests with `--lf`.
 - **Own fixtures instead of `pytest-playwright`.** The fixtures in `conftest.py` are driven by environment variables
   (convenient for Docker/CI) and attaches the trace and screenshot to Allure on failure. `pytest-playwright` would be
   the default choice for a new project; here the custom fixtures are kept because of those two needs.
