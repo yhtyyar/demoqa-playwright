@@ -27,6 +27,8 @@ disallow_untyped_decorators = false
 testpaths = ["tests"]
 addopts = "-ra --strict-markers --strict-config --alluredir=reports/allure-results --clean-alluredir"
 xfail_strict = true
+# Без log_level корневой логгер пропускает только WARNING, и info-логи страниц в отчёте о падении пусты.
+log_level = "INFO"
 markers = [
     "smoke: критический путь, гоняется на каждом PR",
     "regression: основной функционал, гоняется на main во всех браузерах",
