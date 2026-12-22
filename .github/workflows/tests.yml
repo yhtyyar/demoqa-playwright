@@ -124,7 +124,7 @@ jobs:
         browser: ${{ fromJSON(github.event_name == 'pull_request' && '["chromium"]' || '["chromium", "firefox", "webkit"]') }}
     env:
       BROWSER: ${{ matrix.browser }}
-      MARKER: ${{ github.event_name == 'pull_request' && 'smoke' || inputs.marker || 'not api' }}
+      MARKER: ${{ github.event_name == 'pull_request' && 'smoke and not api' || inputs.marker || 'not api' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -188,10 +188,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: [api, ui]
-    if: always()
+    if: ${{ !cancelled() }}
     permissions:
       checks: write
-      pull-requests: write
       contents: read
     steps:
       - uses: actions/download-artifact@v4
@@ -213,7 +212,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: [api, ui]
-    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name == 'push' }}
     permissions:
       contents: write
     steps:
@@ -237,7 +236,8 @@ jobs:
           fi
 
       # Файл environment.properties есть в результатах каждого job и затирается при слиянии:
-      # собираем один общий (список браузеров из имён артефактов)
+      # собираем один общий. Публикация идёт только после push в main, а там всегда
+      # гоняются все три движка, поэтому список браузеров записан явно.
       - name: Write combined environment
         if: steps.check.outputs.has_results == 'true'
         run: |
@@ -270,9 +270,9 @@ jobs:
       - name: Install Allure CLI
         if: steps.check.outputs.has_results == 'true'
         run: |
-          wget -q https://github.com/allure-framework/allure2/releases/download/2.27.0/allure-2.27.0.tgz -O allure.tgz
+          wget -q https://github.com/allure-framework/allure2/releases/download/2.46.2/allure-2.46.2.tgz -O allure.tgz
           tar -xzf allure.tgz
-          sudo mv allure-2.27.0 /opt/allure-cli
+          sudo mv allure-2.46.2 /opt/allure-cli
           echo "/opt/allure-cli/bin" >> "$GITHUB_PATH"
 
       - name: Generate report
