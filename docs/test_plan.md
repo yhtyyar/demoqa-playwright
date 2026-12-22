@@ -47,7 +47,7 @@ Known demoqa defects found while automating are kept as strict `xfail` tests wit
 
 - Python 3.11+ (CI runs 3.12)
 - Playwright 1.66, pytest 9
-- allure-pytest (reports), pytest-xdist (parallel runs), pytest-rerunfailures (reruns in CI only)
+- allure-pytest (reports), pytest-xdist (parallel runs), pytest-rerunfailures (CI-only reruns of infrastructure errors)
 - ruff and mypy (code quality)
 
 ### 3.2 Cross-browser testing
@@ -101,7 +101,7 @@ Tests run on 3 Playwright engines that cover all major browsers:
 | Selector changes        | Medium     | Role locators and ARIA, auto-waiting          |
 | Title/text changes      | Medium     | Check the URL and elements, not the title     |
 | CAPTCHA                 | Low        | Excluded from automation                      |
-| Network instability     | Medium     | Reruns in CI only, each one visible in the Summary |
+| Network instability     | Medium     | `SiteUnavailableError` on a blank page; CI reruns only infrastructure errors, each rerun visible in the Summary |
 | Ad banners              | High       | Hosts blocked in `context.route`, containers hidden by an init script |
 
 ## 6. Metrics (targets)

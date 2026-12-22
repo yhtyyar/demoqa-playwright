@@ -24,6 +24,12 @@ permissions:
 env:
   PYTHON_VERSION: "3.12"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  # Reruns only for infrastructure errors (demoqa unreachable, blank page, connection reset), matched against the
+  # error text. An assertion failure is a verdict about the product and is never rerun.
+  RERUN_ARGS: >-
+    --reruns 2 --reruns-delay 5
+    --only-rerun SiteUnavailableError --only-rerun ApiRequestError
+    --only-rerun net::ERR_ --only-rerun ECONNRESET
 
 jobs:
   lint:
@@ -83,18 +89,18 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      # Reruns only in CI (external site); every rerun lands in the Summary as flaky
+      # Reruns only in CI and only for infrastructure errors (see RERUN_ARGS); every rerun lands in the Summary as flaky
       - name: Run API tests
         shell: bash
         run: |
-          pytest -m api -n 2 --dist loadfile --reruns 2 --reruns-delay 5 \
+          pytest -m api -n 2 --dist loadfile $RERUN_ARGS \
             --junitxml=reports/xml/api.xml -v | tee api.log
 
       - name: Flaky tests
         if: always()
         run: |
           echo "### Flaky (passed after rerun) — api" >> "$GITHUB_STEP_SUMMARY"
-          grep -E "^RERUN" api.log >> "$GITHUB_STEP_SUMMARY" || echo "none" >> "$GITHUB_STEP_SUMMARY"
+          grep -E "\bRERUN\b" api.log >> "$GITHUB_STEP_SUMMARY" || echo "none" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -148,14 +154,14 @@ jobs:
       - name: Run UI tests (${{ matrix.browser }}, -m "${{ env.MARKER }}")
         shell: bash
         run: |
-          pytest -m "$MARKER" -n 2 --dist loadfile --reruns 2 --reruns-delay 5 \
+          pytest -m "$MARKER" -n 2 --dist loadfile $RERUN_ARGS \
             --junitxml=reports/xml/ui-${{ matrix.browser }}.xml -v | tee ui.log
 
       - name: Flaky tests
         if: always()
         run: |
           echo "### Flaky (passed after rerun) — ${{ matrix.browser }}" >> "$GITHUB_STEP_SUMMARY"
-          grep -E "^RERUN" ui.log >> "$GITHUB_STEP_SUMMARY" || echo "none" >> "$GITHUB_STEP_SUMMARY"
+          grep -E "\bRERUN\b" ui.log >> "$GITHUB_STEP_SUMMARY" || echo "none" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -51,7 +51,7 @@ class ExamplePage(BasePage):
 ```
 
 ### Page Object rules
-- `BasePage` provides only `page`, `path` and `open()`; a subclass needs no `__init__` or `open()`
+- `BasePage` provides only `page`, `path`, `open()` (navigation plus a wait for the app shell, raising `SiteUnavailableError`) and `navigate()` (navigation only); a subclass needs no `__init__` or `open()`
   (override `open()` only when the page has to wait for its own element).
 - A Page Object holds **locators and scenarios**; assertions are made by the test via `expect(locator)`:
   `expect` waits on its own, while «get the text / is it visible» methods return a DOM snapshot and cause races.
