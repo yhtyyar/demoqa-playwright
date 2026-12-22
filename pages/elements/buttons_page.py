@@ -1,4 +1,4 @@
-"""Страница Buttons — три вида кликов."""
+"""Buttons page: three kinds of clicks."""
 
 from typing import Self
 

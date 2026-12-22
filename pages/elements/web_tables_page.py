@@ -1,4 +1,4 @@
-"""Страница Web Tables — таблица записей с поиском и формой добавления."""
+"""Web Tables page: a table of records with search and an add form."""
 
 from typing import Self
 
@@ -27,16 +27,16 @@ class WebTablesPage(BasePage):
 
     @property
     def form(self) -> Locator:
-        """Модальная форма добавления/редактирования записи."""
+        """Modal form for adding/editing a record."""
         return self.page.get_by_role("dialog")
 
     @property
     def rows(self) -> Locator:
-        """Строки с данными (без заголовка)."""
+        """Data rows (without the header)."""
         return self.page.locator("tbody tr")
 
     def row(self, text: str) -> Locator:
-        """Строка, содержащая текст (например, email записи)."""
+        """The row containing the text (for example, the record's email)."""
         return self.rows.filter(has_text=text)
 
     def add_record(self, first_name: str, last_name: str, email: str, age: str, salary: str, department: str) -> Self:

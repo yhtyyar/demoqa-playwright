@@ -1,4 +1,4 @@
-"""Логгер тестов: вывод собирает pytest и показывает его для упавших тестов."""
+"""Test logger: pytest collects its output and shows it for failed tests."""
 
 import logging
 

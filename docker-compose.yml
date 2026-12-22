@@ -1,25 +1,25 @@
-# Запуск: docker compose run --rm <сервис>. Результаты — в ./reports на хосте
+# Usage: docker compose run --rm <service>. Results are in ./reports on the host
 # (Allure: reports/allure-results, `allure serve reports/allure-results`).
-# BASE_URL, HEADLESS, TIMEOUT и т. д. задаёт Dockerfile; здесь переопределяется только BROWSER.
+# BASE_URL, HEADLESS, TIMEOUT etc. are set by the Dockerfile; only BROWSER is overridden here.
 x-tests: &tests
   build: .
   volumes:
     - ./reports:/app/reports
 
 services:
-  # Быстрая проверка критического пути (Chromium)
+  # Quick critical-path check (Chromium)
   smoke:
     <<: *tests
     environment:
       BROWSER: chromium
     command: ["-m", "smoke", "-v"]
 
-  # API Book Store без браузера
+  # Book Store API without a browser
   api:
     <<: *tests
     command: ["-m", "api", "-v"]
 
-  # Полный UI-набор по движкам: Blink (Chrome, Edge, Яндекс), Gecko (Firefox), WebKit (Safari)
+  # Full UI suite per engine: Blink (Chrome, Edge, Yandex), Gecko (Firefox), WebKit (Safari)
   tests-chromium:
     <<: *tests
     environment:

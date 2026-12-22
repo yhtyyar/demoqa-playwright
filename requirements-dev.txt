@@ -1,4 +1,4 @@
-# Инструменты разработки: линтер, типы, хуки. В Docker-образ не попадают.
+# Development tools: linter, types, hooks. Not included in the Docker image.
 -r requirements.txt
 ruff==0.17.8
 mypy==2.5.0

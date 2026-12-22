@@ -1,10 +1,10 @@
-"""Тесты раздела Alerts, Frame & Windows.
+"""Tests of the Alerts, Frame & Windows section.
 
-Показывают то, что есть в Playwright из коробки:
-- диалоги alert/confirm/prompt (`page.once("dialog")` + `expect_event`);
-- новые вкладки и окна (`context.expect_page()`);
-- вложенные iframe (`frame_locator`);
-- модальные окна Bootstrap.
+They show what Playwright provides out of the box:
+- alert/confirm/prompt dialogs (`page.once("dialog")` + `expect_event`);
+- new tabs and windows (`context.expect_page()`);
+- nested iframes (`frame_locator`);
+- Bootstrap modal dialogs.
 """
 
 import allure
@@ -27,7 +27,6 @@ MESSAGES = TestData.EXPECTED_MESSAGES
 class TestAlerts:
     @pytest.mark.smoke
     def test_simple_alert_message(self, page: Page) -> None:
-        """TC-A01."""
         alerts = AlertsPage(page).open()
 
         assert alerts.accept_alert() == MESSAGES["alert"]
@@ -39,7 +38,6 @@ class TestAlerts:
         ids=["ok", "cancel"],
     )
     def test_confirm_dialog(self, page: Page, accept: bool, result: str) -> None:
-        """TC-A02/A03."""
         alerts = AlertsPage(page).open()
 
         assert alerts.answer_confirm(accept=accept) == MESSAGES["confirm"]
@@ -48,7 +46,6 @@ class TestAlerts:
 
     @pytest.mark.regression
     def test_prompt_dialog(self, page: Page) -> None:
-        """TC-A04."""
         alerts = AlertsPage(page).open()
 
         assert alerts.answer_prompt("Playwright Test Input") == MESSAGES["prompt"]
@@ -58,7 +55,6 @@ class TestAlerts:
     @pytest.mark.regression
     @pytest.mark.slow
     def test_timer_alert_appears_after_delay(self, page: Page) -> None:
-        """TC-A05."""
         alerts = AlertsPage(page).open()
 
         assert alerts.accept_timer_alert() == MESSAGES["timer_alert"]
@@ -69,7 +65,7 @@ class TestBrowserWindows:
     @pytest.mark.smoke
     @pytest.mark.parametrize("kind", ["tab", "window"])
     def test_new_page_has_sample_content(self, page: Page, kind: str) -> None:
-        """TC-BW01/BW02: новая вкладка и окно открывают sample page, исходная страница остаётся на месте."""
+        """A new tab and a new window open the sample page, the original page stays in place."""
         browser_windows = BrowserWindowsPage(page).open()
 
         popup = browser_windows.open_new_tab() if kind == "tab" else browser_windows.open_new_window()
@@ -83,7 +79,6 @@ class TestFrames:
     @pytest.mark.smoke
     @pytest.mark.parametrize("frame_id", ["frame1", "frame2"])
     def test_frame_heading(self, page: Page, frame_id: str) -> None:
-        """TC-F01/F02."""
         frames = FramesPage(page).open()
 
         expect(frames.heading(frame_id)).to_have_text(MESSAGES["sample_page"])
@@ -93,14 +88,12 @@ class TestFrames:
 class TestNestedFrames:
     @pytest.mark.smoke
     def test_parent_frame_content(self, page: Page) -> None:
-        """TC-NF01."""
         nested = NestedFramesPage(page).open()
 
         expect(nested.parent_frame.locator("body")).to_contain_text("Parent frame")
 
     @pytest.mark.regression
     def test_child_frame_content(self, page: Page) -> None:
-        """TC-NF02."""
         nested = NestedFramesPage(page).open()
 
         expect(nested.child_frame.locator("body")).to_have_text("Child Iframe")
@@ -110,7 +103,6 @@ class TestNestedFrames:
 class TestModalDialogs:
     @pytest.mark.smoke
     def test_small_modal_opens_and_closes(self, page: Page) -> None:
-        """TC-MD01."""
         modal = ModalDialogsPage(page).open()
 
         modal.small_modal_button.click()
@@ -122,7 +114,6 @@ class TestModalDialogs:
 
     @pytest.mark.regression
     def test_large_modal_opens_and_closes(self, page: Page) -> None:
-        """TC-MD02."""
         modal = ModalDialogsPage(page).open()
 
         modal.large_modal_button.click()

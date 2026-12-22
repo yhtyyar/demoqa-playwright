@@ -1,4 +1,4 @@
-"""Фикстуры для тестового пакета."""
+"""Fixtures for the test package."""
 
 from typing import Any
 
@@ -11,12 +11,12 @@ from config.settings import Settings
 
 @pytest.fixture
 def logged_in_context(context: BrowserContext, api_user: dict[str, Any]) -> BrowserContext:
-    """Сессия пользователя без UI-логина: те же cookies, что ставит форма /login.
+    """A user session without a UI login: the same cookies the /login form sets.
 
-    Логин через форму проверяется один раз в своём тесте; остальным тестам он
-    нужен только как предусловие, поэтому его заменяет API — быстрее и стабильнее.
+    The form login is checked once in its own test; for the other tests it is only
+    a precondition, so the API replaces it — faster and more stable.
     """
-    with allure.step(f"Precondition: сессия {api_user['username']} в cookies"):
+    with allure.step(f"Precondition: session of {api_user['username']} in cookies"):
         context.add_cookies(
             [
                 {"name": name, "value": api_user[key], "url": Settings.BASE_URL}

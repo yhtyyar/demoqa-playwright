@@ -1,4 +1,4 @@
-"""Страница Upload and Download."""
+"""Upload and Download page."""
 
 from pathlib import Path
 from typing import Self
@@ -23,7 +23,7 @@ class UploadDownloadPage(BasePage):
 
     @property
     def upload_result(self) -> Locator:
-        """Путь загруженного файла (`C:\\fakepath\\<имя>`)."""
+        """Path of the uploaded file (`C:\\fakepath\\<name>`)."""
         return self.page.locator("#uploadedFilePath")
 
     def download(self) -> Download:

@@ -1,4 +1,4 @@
-"""Страница Check Box — дерево чекбоксов (rc-tree)."""
+"""Check Box page: a tree of checkboxes (rc-tree)."""
 
 import re
 from typing import Self
@@ -11,8 +11,8 @@ from pages.base_page import BasePage
 class CheckBoxPage(BasePage):
     """https://demoqa.com/checkbox.
 
-    Дерево размечено ролями ARIA: узел — `treeitem` (с `aria-expanded`), чекбокс —
-    `checkbox` с подписью `Select <имя>` и состоянием `aria-checked`.
+    The tree is marked up with ARIA roles: a node is a `treeitem` (with `aria-expanded`), a checkbox is a
+    `checkbox` labelled `Select <name>` with the `aria-checked` state.
     """
 
     path = "/checkbox"
@@ -23,7 +23,7 @@ class CheckBoxPage(BasePage):
         return self
 
     def node(self, name: str) -> Locator:
-        """Узел дерева по имени (`rc-tree` кладёт узлы плоским списком, текст узла — только его имя)."""
+        """A tree node by name (`rc-tree` renders nodes as a flat list, a node's text is only its name)."""
         return self.page.get_by_role("treeitem").filter(has=self.page.locator(".rc-tree-title", has_text=_exact(name)))
 
     def checkbox(self, name: str) -> Locator:
@@ -31,11 +31,11 @@ class CheckBoxPage(BasePage):
 
     @property
     def selected(self) -> Locator:
-        """Имена выбранных элементов в блоке результата."""
+        """Names of the selected items in the result block."""
         return self.page.locator("#result .text-success")
 
     def toggle(self, name: str) -> Self:
-        """Раскрыть или свернуть узел и дождаться смены `aria-expanded`."""
+        """Expand or collapse a node and wait for `aria-expanded` to change."""
         node = self.node(name)
         was_expanded = node.get_attribute("aria-expanded") == "true"
         node.locator(".rc-tree-switcher").click()
@@ -43,7 +43,7 @@ class CheckBoxPage(BasePage):
         return self
 
     def expand_all(self) -> Self:
-        """Раскрыть все узлы: пока есть свёрнутый, раскрыть первый (дети появляются по ходу)."""
+        """Expand all nodes: while a collapsed one exists, expand the first (children appear as it goes)."""
         closed = self.page.locator(".rc-tree-treenode:has(.rc-tree-switcher_close)")
         while closed.count():
             self.toggle(closed.first.locator(".rc-tree-title").inner_text())

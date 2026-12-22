@@ -1,18 +1,18 @@
-"""Страница Alerts — браузерные диалоги alert / confirm / prompt."""
+"""Alerts page: browser dialogs alert / confirm / prompt."""
 
 from playwright.sync_api import Locator
 
 from pages.base_page import BasePage
 
-# Timer alert появляется через 5 с.
+# The timer alert appears after 5 s.
 TIMER_ALERT_TIMEOUT_MS = 7000
 
 
 class AlertsPage(BasePage):
     """https://demoqa.com/alerts.
 
-    Ответ на диалог даёт одноразовый обработчик (диалог блокирует страницу, поэтому отвечать надо
-    сразу), а `expect_event("dialog")` гарантирует, что диалог действительно появился, и отдаёт его текст.
+    A one-shot handler answers the dialog (a dialog blocks the page, so it must be answered
+    immediately), while `expect_event("dialog")` guarantees the dialog really appeared and returns its text.
     """
 
     path = "/alerts"
@@ -42,7 +42,7 @@ class AlertsPage(BasePage):
         return self.page.locator("#promptResult")
 
     def _answer(self, button: Locator, *, accept: bool, text: str | None = None, timeout: float | None = None) -> str:
-        """Нажать кнопку, ответить на диалог и вернуть его сообщение."""
+        """Click the button, answer the dialog and return its message."""
         self.page.once("dialog", lambda dialog: dialog.accept(text) if accept else dialog.dismiss())
         with self.page.expect_event("dialog", timeout=timeout) as dialog_info:
             button.click()

@@ -1,4 +1,4 @@
-"""Страница Slider."""
+"""Slider page."""
 
 from typing import Self
 

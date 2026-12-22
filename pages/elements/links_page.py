@@ -1,4 +1,4 @@
-"""Страница Links — простые ссылки и ссылки, делающие API-запрос."""
+"""Links page: plain links and links that make an API request."""
 
 from playwright.sync_api import Locator, Page, Response
 
@@ -8,8 +8,8 @@ from pages.base_page import BasePage
 class LinksPage(BasePage):
     """https://demoqa.com/links.
 
-    Две группы ссылок: «Home» открывает demoqa.com в новой вкладке; остальные делают
-    запрос к API, ответ которого страница показывает в `#linkResponse`.
+    Two groups of links: «Home» opens demoqa.com in a new tab; the others make
+    an API request whose response the page shows in `#linkResponse`.
     """
 
     path = "/links"
@@ -23,13 +23,13 @@ class LinksPage(BasePage):
         return self.page.locator("#linkResponse")
 
     def open_home_in_new_tab(self) -> Page:
-        """Кликнуть Home и вернуть открывшуюся вкладку (закрывает её фикстура context)."""
+        """Click Home and return the opened tab (closed by the context fixture)."""
         with self.page.context.expect_page() as new_page:
             self.home_link.click()
         return new_page.value
 
     def click_api_link(self, link_id: str) -> Response:
-        """Кликнуть ссылку и вернуть реальный HTTP-ответ, который она вызвала."""
+        """Click the link and return the real HTTP response it triggered."""
         with self.page.expect_response(lambda r: r.url.endswith(f"/{link_id}")) as response:
             self.page.locator(f"#{link_id}").click()
         return response.value

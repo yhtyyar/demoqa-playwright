@@ -1,4 +1,4 @@
-"""Страница Login (Book Store)."""
+"""Login page (Book Store)."""
 
 from typing import Self
 
@@ -16,7 +16,7 @@ class LoginPage(BasePage):
     def open(self) -> Self:
         return super().open()
 
-    # Не @allure.step: декоратор записал бы пароль в параметры шага и в публичный отчёт.
+    # Not @allure.step: the decorator would record the password as a step parameter in the public report.
     def login(self, username: str, password: str) -> None:
         with allure.step(f"UI: log in as {username}"):
             self.page.locator("#userName").fill(username)

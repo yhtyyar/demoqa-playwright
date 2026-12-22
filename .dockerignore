@@ -16,7 +16,7 @@ env/
 *.swp
 *.swo
 
-# Reports (будут монтироваться как volume)
+# Reports (mounted as a volume)
 reports/*
 !reports/.gitkeep
 
@@ -24,10 +24,10 @@ reports/*
 .DS_Store
 Thumbs.db
 
-# Environment (секреты)
+# Environment (secrets)
 .env
 
-# Documentation (не нужна в образе)
+# Documentation (not needed in the image)
 docs/
 *.md
 !requirements.txt

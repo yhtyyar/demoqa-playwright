@@ -1,4 +1,4 @@
-"""Страница Text Box — форма ввода текстовых данных."""
+"""Text Box page: a text input form."""
 
 from typing import Self
 

@@ -1,7 +1,7 @@
-"""Pydantic-схемы ответов Book Store API.
+"""Pydantic schemas of Book Store API responses.
 
-Ответ, не совпадающий со схемой (нет поля, другой тип), падает на
-`model_validate` — так контракт API проверяется отдельно от бизнес-логики.
+A response that does not match the schema (missing field, wrong type) fails in
+`model_validate`, so the API contract is checked separately from business logic.
 """
 
 from datetime import datetime

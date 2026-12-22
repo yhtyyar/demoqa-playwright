@@ -1,7 +1,7 @@
-"""Тестовые данные для DemoQA.
+"""Test data for DemoQA.
 
-Фабрики возвращают новый набор данных на каждый вызов: тесты не делят
-состояние, а повторный прогон не упирается в уже созданные записи.
+Factories return a new data set on every call: tests share no state,
+and a rerun does not collide with records that already exist.
 """
 
 import uuid
@@ -13,7 +13,7 @@ fake = Faker()
 
 
 class TestData:
-    """Фабрики тестовых данных."""
+    """Test data factories."""
 
     @staticmethod
     def textbox() -> dict[str, Any]:
@@ -51,12 +51,12 @@ class TestData:
 
     @staticmethod
     def bookstore_credentials() -> dict[str, Any]:
-        """Уникальный логин и пароль, проходящий политику demoqa
-        (≥ 8 символов, верхний и нижний регистр, цифра, спецсимвол)."""
+        """A unique username and a password that satisfies the demoqa policy
+        (at least 8 characters, upper and lower case, a digit, a special character)."""
         return {
             "username": f"qa_{fake.user_name()}_{uuid.uuid4().hex[:8]}",
-            # faker.password() иногда даёт спецсимвол, который demoqa не принимает, поэтому
-            # собираем пароль по правилам политики: по символу каждого класса + случайный хвост.
+            # faker.password() sometimes yields a special character demoqa rejects, so the password
+            # is built by the policy: one character of each class plus a random tail.
             "password": fake.random_uppercase_letter()
             + fake.random_lowercase_letter()
             + str(fake.random_digit())
@@ -64,7 +64,7 @@ class TestData:
             + fake.lexify("????????"),
         }
 
-    # Тексты, которые показывает сайт: сверяем с точным значением, а не «непусто».
+    # Texts shown by the site: compared with the exact value, not just «non-empty».
     EXPECTED_MESSAGES: ClassVar[dict[str, str]] = {
         "button_click": "You have done a dynamic click",
         "button_double_click": "You have done a double click",

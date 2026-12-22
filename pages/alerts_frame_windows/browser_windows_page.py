@@ -1,4 +1,4 @@
-"""Страница Browser Windows — новые вкладки и окна."""
+"""Browser Windows page: new tabs and windows."""
 
 from playwright.sync_api import Locator, Page
 
@@ -24,7 +24,7 @@ class BrowserWindowsPage(BasePage):
         return popup.value
 
     def open_new_tab(self) -> Page:
-        """Вкладка закрывается вместе с контекстом теста."""
+        """The tab is closed together with the test context."""
         return self._open_popup(self.new_tab_button)
 
     def open_new_window(self) -> Page:

@@ -1,4 +1,4 @@
-"""Страница Profile (Book Store) — коллекция книг пользователя."""
+"""Profile page (Book Store): the user's book collection."""
 
 from typing import Self
 
@@ -13,7 +13,7 @@ class ProfilePage(BasePage):
 
     path = "/profile"
 
-    @allure.step("UI: открыть профиль")
+    @allure.step("UI: open the profile")
     def open(self) -> Self:
         return super().open()
 
@@ -24,11 +24,11 @@ class ProfilePage(BasePage):
     def book_link(self, title: str) -> Locator:
         return self.page.get_by_role("link", name=title, exact=True)
 
-    @allure.step("UI: удалить книгу {isbn} из профиля")
+    @allure.step("UI: delete book {isbn} from the profile")
     def delete_book(self, isbn: str) -> Self:
         self.page.locator(f"#delete-record-{isbn}").click()
-        # Подтверждение в модалке demoqa завершается alert «Book deleted.»: обработчик принимает его,
-        # а expect_event гарантирует, что диалог действительно появился.
+        # Confirming in the demoqa modal ends with the alert «Book deleted.»: the handler accepts it,
+        # and expect_event guarantees the dialog really appeared.
         self.page.once("dialog", lambda dialog: dialog.accept())
         with self.page.expect_event("dialog"):
             self.page.locator("#closeSmallModal-ok").click()

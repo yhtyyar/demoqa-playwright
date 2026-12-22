@@ -1,4 +1,4 @@
-"""Тесты раздела Elements: Text Box, Check Box, Radio Button, Buttons, Web Tables."""
+"""Tests of the Elements section: Text Box, Check Box, Radio Button, Buttons, Web Tables."""
 
 import re
 
@@ -21,7 +21,7 @@ class TestTextBox:
     @pytest.mark.smoke
     @allure.severity(allure.severity_level.CRITICAL)
     def test_submit_with_valid_data(self, page: Page) -> None:
-        """TC-001: введённые данные показываются в блоке результата."""
+        """Entered data is shown in the result block."""
         text_box = TextBoxPage(page).open()
         data = TestData.textbox()
 
@@ -68,7 +68,7 @@ class TestTextBox:
 class TestCheckBox:
     @pytest.mark.regression
     def test_check_leaf_item(self, page: Page) -> None:
-        """TC-002: отмеченный элемент попадает в результат."""
+        """A checked item appears in the result."""
         check_box = CheckBoxPage(page).open().expand_all()
 
         check_box.check("Notes")
@@ -100,7 +100,7 @@ class TestRadioButton:
     @pytest.mark.smoke
     @pytest.mark.parametrize("option", ["Yes", "Impressive"])
     def test_select_option_shows_result(self, page: Page, option: str) -> None:
-        """TC-003: выбранное значение показывается в результате."""
+        """The selected value is shown in the result."""
         radio = RadioButtonPage(page).open()
 
         radio.select(option)
@@ -125,7 +125,6 @@ class TestRadioButton:
 class TestButtons:
     @pytest.mark.smoke
     def test_single_click(self, page: Page) -> None:
-        """TC-005a."""
         buttons = ButtonsPage(page).open()
 
         buttons.perform_click()
@@ -134,7 +133,6 @@ class TestButtons:
 
     @pytest.mark.smoke
     def test_double_click(self, page: Page) -> None:
-        """TC-005b."""
         buttons = ButtonsPage(page).open()
 
         buttons.perform_double_click()
@@ -143,7 +141,6 @@ class TestButtons:
 
     @pytest.mark.regression
     def test_right_click(self, page: Page) -> None:
-        """TC-005c."""
         buttons = ButtonsPage(page).open()
 
         buttons.perform_right_click()
@@ -155,7 +152,7 @@ class TestButtons:
 class TestWebTables:
     @pytest.mark.regression
     def test_add_new_record(self, page: Page) -> None:
-        """TC-004: новая запись появляется в таблице со всеми введёнными значениями."""
+        """A new record appears in the table with all the entered values."""
         table = WebTablesPage(page).open()
         data = TestData.webtable_record()
 
@@ -184,7 +181,7 @@ class TestWebTables:
 
     @pytest.mark.regression
     def test_delete_record(self, page: Page) -> None:
-        """TC-WT04: удалённая запись исчезает, остальные остаются."""
+        """A deleted record disappears, the others stay."""
         table = WebTablesPage(page).open()
 
         table.delete("cierra@example.com")
@@ -194,7 +191,7 @@ class TestWebTables:
 
     @pytest.mark.regression
     def test_edit_record(self, page: Page) -> None:
-        """TC-WT05: изменённая зарплата сохраняется в строке."""
+        """An edited salary is saved in the row."""
         table = WebTablesPage(page).open()
 
         table.edit_salary("cierra@example.com", "99999")

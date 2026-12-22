@@ -1,4 +1,4 @@
-"""Тесты раздела Forms: Practice Form."""
+"""Tests of the Forms section: Practice Form."""
 
 import re
 
@@ -15,7 +15,7 @@ pytestmark = [allure.feature("Forms"), allure.story("Practice Form")]
 class TestPracticeForm:
     @pytest.mark.smoke
     def test_submit_shows_entered_data(self, page: Page) -> None:
-        """Обязательные поля плюс email и адрес: все значения попадают в окно результата."""
+        """Required fields plus email and address: all values appear in the result window."""
         form = PracticeFormPage(page).open()
         data = TestData.practice_form()
 

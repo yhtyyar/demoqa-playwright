@@ -8,12 +8,12 @@ on:
   workflow_dispatch:
     inputs:
       marker:
-        description: "Выражение pytest -m для UI-тестов (например: smoke, regression, 'not api')"
+        description: "pytest -m expression for UI tests (for example: smoke, regression, 'not api')"
         required: false
         default: "not api"
 
-# Новый коммит в PR отменяет предыдущий прогон; прогоны main не отменяются,
-# чтобы публикация отчёта не прерывалась на середине.
+# A new commit on a PR cancels the previous run; main runs are never cancelled,
+# so report publishing is not interrupted halfway.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -39,7 +39,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
 
-      # mypy нужны типы playwright/pydantic, поэтому ставим все зависимости (браузеры не нужны)
+      # mypy needs the playwright/pydantic types, so install all dependencies (browsers are not needed)
       - run: pip install -r requirements-dev.txt
 
       - name: ruff check
@@ -66,7 +66,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Book Store API не зависит от браузера и движка, поэтому гоняется один раз
+  # The Book Store API does not depend on the browser or engine, so it runs once
   api:
     name: API tests
     runs-on: ubuntu-latest
@@ -83,7 +83,7 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      # Повторы только в CI (внешний сайт); каждый повтор попадает в Summary как flaky
+      # Reruns only in CI (external site); every rerun lands in the Summary as flaky
       - name: Run API tests
         shell: bash
         run: |
@@ -112,7 +112,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # UI: на PR — только smoke в Chromium; на main и вручную — весь UI во всех движках
+  # UI: on PRs only smoke on Chromium; on main and manual runs the whole UI on every engine
   ui:
     name: UI (${{ matrix.browser }})
     runs-on: ubuntu-latest
@@ -142,7 +142,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('requirements.txt') }}
 
-      # С кэшем скачивание пропускается, но системные библиотеки ставятся всегда
+      # With a cache the download is skipped, but system libraries are always installed
       - run: playwright install --with-deps ${{ matrix.browser }}
 
       - name: Run UI tests (${{ matrix.browser }}, -m "${{ env.MARKER }}")
@@ -205,8 +205,8 @@ jobs:
           check_name: Test Results
           comment_mode: "off"
 
-  # Allure-отчёт со всеми браузерами. Публикуется в ветку gh-pages и отдаётся GitHub Pages
-  # (Settings → Pages → Source: «Deploy from a branch», ветка gh-pages, папка /root).
+  # Allure report with all browsers. Published to the gh-pages branch and served by GitHub Pages
+  # (Settings → Pages → Source: "Deploy from a branch", branch gh-pages, folder /root).
   deploy-allure-report:
     name: Publish Allure report
     runs-on: ubuntu-latest
@@ -235,9 +235,9 @@ jobs:
             echo "No Allure result files — skipping publish"
           fi
 
-      # Файл environment.properties есть в результатах каждого job и затирается при слиянии:
-      # собираем один общий. Публикация идёт только после push в main, а там всегда
-      # гоняются все три движка, поэтому список браузеров записан явно.
+      # environment.properties exists in the results of every job and is overwritten on merge:
+      # write one combined file. Publishing happens only after a push to main, where all three
+      # engines always run, so the browser list is written explicitly.
       - name: Write combined environment
         if: steps.check.outputs.has_results == 'true'
         run: |
@@ -248,7 +248,7 @@ jobs:
             echo "Run=${GITHUB_RUN_NUMBER}"
           } > allure-results/environment.properties
 
-      # История предыдущих прогонов нужна для графиков тренда
+      # History of previous runs is needed for the trend charts
       - name: Restore history from gh-pages
         if: steps.check.outputs.has_results == 'true'
         uses: actions/checkout@v4

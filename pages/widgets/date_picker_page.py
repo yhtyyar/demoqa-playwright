@@ -1,4 +1,4 @@
-"""Страница Date Picker."""
+"""Date Picker page."""
 
 from typing import Self
 
@@ -22,11 +22,11 @@ class DatePickerPage(BasePage):
 
     @property
     def selected_today(self) -> Locator:
-        """День, который в открытом календаре одновременно выбран и является сегодняшним."""
+        """The day that is both selected and today in the open calendar."""
         return self.page.locator(".react-datepicker__day--selected.react-datepicker__day--today")
 
     def set_date(self, value: str) -> Self:
-        """Ввести дату текстом (`MM/DD/YYYY`) и подтвердить Enter."""
+        """Type the date (`MM/DD/YYYY`) and confirm with Enter."""
         self.date_input.fill(value)
         self.date_input.press("Enter")
         return self

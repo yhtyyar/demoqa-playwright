@@ -1,4 +1,4 @@
-"""Страница Radio Button."""
+"""Radio Button page."""
 
 from typing import Self
 
@@ -13,12 +13,12 @@ class RadioButtonPage(BasePage):
     path = "/radio-button"
 
     def radio(self, option: str) -> Locator:
-        """Радиокнопка по подписи: 'Yes', 'Impressive' или 'No'."""
+        """A radio button by label: 'Yes', 'Impressive' or 'No'."""
         return self.page.get_by_role("radio", name=option)
 
     @property
     def result(self) -> Locator:
-        """Выбранное значение после клика (`.text-success`)."""
+        """The selected value after a click (`.text-success`)."""
         return self.page.locator(".mt-3 .text-success")
 
     def select(self, option: str) -> Self:

@@ -1,4 +1,4 @@
-"""Страница Practice Form — форма регистрации студента."""
+"""Practice Form page: a student registration form."""
 
 from typing import Self
 
@@ -41,21 +41,21 @@ class PracticeFormPage(BasePage):
         return self.page.get_by_role("button", name="Submit")
 
     def gender(self, option: str) -> Locator:
-        """Радиокнопка пола: 'Male', 'Female' или 'Other'."""
+        """Gender radio button: 'Male', 'Female' or 'Other'."""
         return self.page.get_by_role("radio", name=option, exact=True)
 
     @property
     def result_modal(self) -> Locator:
-        """Окно «Thanks for submitting the form» с введёнными данными."""
+        """The «Thanks for submitting the form» window with the entered data."""
         return self.page.get_by_role("dialog")
 
     def result_value(self, label: str) -> Locator:
-        """Значение строки результата по подписи: 'Student Name', 'Gender', 'Mobile', …"""
+        """Value of a result row by its label: 'Student Name', 'Gender', 'Mobile', …"""
         row = self.result_modal.locator("tbody tr").filter(has=self.page.get_by_role("cell", name=label, exact=True))
         return row.locator("td").nth(1)
 
     def fill_required(self, first_name: str, last_name: str, gender: str, mobile: str) -> Self:
-        """Заполнить обязательные поля (имя, фамилия, пол, телефон)."""
+        """Fill in the required fields (first name, last name, gender, phone)."""
         self.first_name.fill(first_name)
         self.last_name.fill(last_name)
         self.gender(gender).check()

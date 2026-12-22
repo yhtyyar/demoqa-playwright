@@ -1,4 +1,4 @@
-# Версия образа должна совпадать с playwright в requirements.txt: в нём лежат нужные браузеры
+# The image version must match playwright in requirements.txt: it ships the matching browsers
 FROM mcr.microsoft.com/playwright/python:v1.66.1-noble
 
 LABEL maintainer="yhtyyar"
@@ -6,11 +6,11 @@ LABEL description="DemoQA Playwright Automation Framework"
 
 WORKDIR /app
 
-# gosu — для безопасного переключения на tester в entrypoint
+# gosu — to drop privileges to the tester user in the entrypoint
 RUN apt-get update && apt-get install -y --no-install-recommends gosu \
     && rm -rf /var/lib/apt/lists/*
 
-# Только runtime-зависимости (кэшируются отдельным слоем)
+# Runtime dependencies only (cached as a separate layer)
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
@@ -20,7 +20,7 @@ RUN groupadd -r tester && useradd -r -g tester -d /home/tester -s /bin/bash test
     && mkdir -p /home/tester \
     && chown -R tester:tester /app /home/tester
 
-# entrypoint: создаёт каталоги отчётов, отдаёт их пользователю tester и запускает pytest от его имени
+# entrypoint: creates the report directories, hands them to the tester user and runs pytest as that user
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 

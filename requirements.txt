@@ -1,4 +1,4 @@
-# Runtime: всё, что нужно для запуска тестов (в том числе в Docker-образе)
+# Runtime: everything needed to run the tests (including in the Docker image)
 playwright==1.66.1
 pytest==9.2.0
 pytest-xdist==3.9.0

@@ -1,4 +1,4 @@
-"""Страницы Frames и Nested Frames — iframe."""
+"""Frames and Nested Frames pages: iframes."""
 
 from playwright.sync_api import FrameLocator, Locator
 
@@ -6,17 +6,17 @@ from pages.base_page import BasePage
 
 
 class FramesPage(BasePage):
-    """https://demoqa.com/frames — два независимых iframe с одинаковым заголовком."""
+    """https://demoqa.com/frames — two independent iframes with the same heading."""
 
     path = "/frames"
 
     def heading(self, frame_id: str) -> Locator:
-        """Заголовок внутри iframe `frame1` или `frame2`."""
+        """Heading inside the `frame1` or `frame2` iframe."""
         return self.page.frame_locator(f"#{frame_id}").locator("#sampleHeading")
 
 
 class NestedFramesPage(BasePage):
-    """https://demoqa.com/nestedframes — родительский iframe содержит дочерний."""
+    """https://demoqa.com/nestedframes — the parent iframe contains a child one."""
 
     path = "/nestedframes"
 

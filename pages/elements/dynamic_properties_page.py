@@ -1,10 +1,10 @@
-"""Страница Dynamic Properties — свойства элементов, меняющиеся через 5 секунд."""
+"""Dynamic Properties page: element properties that change after 5 seconds."""
 
 from playwright.sync_api import Locator
 
 from pages.base_page import BasePage
 
-# Страница меняет свойства через 5 с; ожидание с запасом, но без sleep.
+# The page changes properties after 5 s; the wait has headroom but uses no sleep.
 DELAY_TIMEOUT_MS = 7000
 
 
@@ -15,15 +15,15 @@ class DynamicPropertiesPage(BasePage):
 
     @property
     def enable_after_button(self) -> Locator:
-        """Неактивна, пока не пройдёт 5 с."""
+        """Disabled until 5 s have passed."""
         return self.page.locator("#enableAfter")
 
     @property
     def color_change_button(self) -> Locator:
-        """Через 5 с меняет цвет текста и получает класс `text-danger`."""
+        """After 5 s changes the text colour and gets the `text-danger` class."""
         return self.page.locator("#colorChange")
 
     @property
     def visible_after_button(self) -> Locator:
-        """Отсутствует в DOM, пока не пройдёт 5 с."""
+        """Absent from the DOM until 5 s have passed."""
         return self.page.locator("#visibleAfter")

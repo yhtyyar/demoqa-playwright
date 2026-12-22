@@ -1,7 +1,7 @@
-"""Клиент demoqa Book Store API поверх Playwright APIRequestContext.
+"""Client for the demoqa Book Store API on top of Playwright APIRequestContext.
 
-Методы возвращают сырой APIResponse: тест сам решает, какой статус ожидать,
-поэтому один клиент обслуживает и позитивные, и негативные сценарии.
+Methods return the raw APIResponse: the test decides which status to expect,
+so one client serves both positive and negative scenarios.
 """
 
 from collections.abc import Iterable

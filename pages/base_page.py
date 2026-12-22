@@ -1,4 +1,4 @@
-"""Базовый класс Page Object."""
+"""Base Page Object class."""
 
 from typing import ClassVar, Self
 
@@ -9,10 +9,10 @@ from utils.logger import logger
 
 
 class BasePage:
-    """Общая часть всех страниц: адрес и открытие.
+    """The part common to all pages: address and opening.
 
-    Действия и проверки делает сам тест через Locator и `expect` — это даёт
-    автоожидание Playwright. Page Object хранит локаторы и сценарии страницы.
+    Actions and assertions are made by the test itself through Locator and `expect`, which gives
+    Playwright auto-waiting. A Page Object holds the page's locators and scenarios.
     """
 
     path: ClassVar[str]
@@ -21,8 +21,8 @@ class BasePage:
         self.page = page
 
     def open(self) -> Self:
-        """Открыть страницу; готовность каждая страница определяет своими локаторами."""
+        """Open the page; each page defines its readiness with its own locators."""
         url = f"{Settings.BASE_URL}{self.path}"
-        logger.info("Открытие страницы: %s", url)
+        logger.info("Opening page: %s", url)
         self.page.goto(url, wait_until="domcontentloaded")
         return self

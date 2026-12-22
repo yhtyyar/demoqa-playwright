@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-# Volume mount приходит с правами root и стирает каталоги, созданные при сборке образа
+# A volume mount arrives with root permissions and wipes the directories created at build time
 mkdir -p /app/reports/screenshots /app/reports/traces /app/reports/allure-results
 chown -R tester:tester /app/reports
 

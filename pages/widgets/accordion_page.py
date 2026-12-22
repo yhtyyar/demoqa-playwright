@@ -1,4 +1,4 @@
-"""Страница Accordian — раскрывающиеся панели."""
+"""Accordian page: collapsible panels."""
 
 from typing import Self
 
@@ -6,15 +6,15 @@ from playwright.sync_api import Locator
 
 from pages.base_page import BasePage
 
-# Заголовки панелей: тесты ссылаются на них по смыслу, а не по номеру в вёрстке.
+# Panel headings: tests refer to them by meaning, not by position in the markup.
 SECTIONS = ("What is Lorem Ipsum?", "Where does it come from?", "Why do we use it?")
 
 
 class AccordionPage(BasePage):
     """https://demoqa.com/accordian.
 
-    Панель — `.accordion-item` с кнопкой-заголовком (`aria-expanded`) и телом `.accordion-collapse`.
-    Открытой может быть только одна панель: открытие другой сворачивает текущую.
+    A panel is an `.accordion-item` with a heading button (`aria-expanded`) and an `.accordion-collapse` body.
+    Only one panel can be open: opening another collapses the current one.
     """
 
     path = "/accordian"

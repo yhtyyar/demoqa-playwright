@@ -1,4 +1,4 @@
-"""Страница Modal Dialogs — модальные окна Bootstrap."""
+"""Modal Dialogs page: Bootstrap modals."""
 
 from playwright.sync_api import Locator
 

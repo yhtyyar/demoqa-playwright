@@ -1,4 +1,4 @@
-"""Book Store: гибридные сценарии — данные готовятся через API, проверяются в UI и наоборот."""
+"""Book Store: hybrid scenarios — data is prepared through the API and checked in the UI, and the other way round."""
 
 from typing import Any
 
@@ -25,7 +25,7 @@ def book(bookstore: BookStoreClient) -> Book:
 class TestBookStoreHybrid:
     @pytest.mark.smoke
     def test_login_form_opens_profile(self, page: Page, api_user: dict[str, Any]) -> None:
-        """Единственный тест, который логинится через форму: остальные берут сессию из API."""
+        """The only test that logs in through the form: the others take the session from the API."""
         LoginPage(page).open().login(api_user["username"], api_user["password"])
 
         expect(page).to_have_url(f"{Settings.BASE_URL}/profile")
@@ -40,7 +40,7 @@ class TestBookStoreHybrid:
         bookstore: BookStoreClient,
         book: Book,
     ) -> None:
-        with allure.step("Arrange: книга добавлена через API"):
+        with allure.step("Arrange: book added via API"):
             resp = bookstore.add_books(api_user["user_id"], api_user["token"], [book.isbn])
             assert resp.status == 201, f"POST /Books: {resp.status} {resp.text()}"
 
@@ -58,13 +58,13 @@ class TestBookStoreHybrid:
         bookstore: BookStoreClient,
         book: Book,
     ) -> None:
-        with allure.step("Arrange: книга добавлена через API"):
+        with allure.step("Arrange: book added via API"):
             resp = bookstore.add_books(api_user["user_id"], api_user["token"], [book.isbn])
             assert resp.status == 201, f"POST /Books: {resp.status} {resp.text()}"
 
         profile = ProfilePage(page).open().delete_book(book.isbn)
         expect(profile.book_link(book.title)).to_have_count(0)
 
-        with allure.step("Assert: коллекция пуста на бэкенде"):
+        with allure.step("Assert: the collection is empty on the backend"):
             state = UserProfile.model_validate(bookstore.get_user(api_user["user_id"], api_user["token"]).json())
-            assert state.books == [], f"Книга осталась в коллекции после удаления в UI: {state.books}"
+            assert state.books == [], f"The book stayed in the collection after deletion in the UI: {state.books}"

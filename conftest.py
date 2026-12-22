@@ -1,4 +1,4 @@
-"""Глобальные фикстуры pytest."""
+"""Global pytest fixtures."""
 
 import json
 import platform
@@ -18,14 +18,14 @@ from config.settings import Settings
 from config.test_data import TestData
 from utils.logger import logger
 
-# Сторонние рекламные и аналитические домены demoqa: баннеры перекрывают элементы
-# и дают «element intercepts pointer events». Режем на уровне сети, до рендера.
+# Third-party ad and analytics domains of demoqa: banners cover elements
+# and cause "element intercepts pointer events". Blocked at the network level, before rendering.
 AD_HOSTS = re.compile(
     r"https?://([^/]+\.)?(googlesyndication\.com|doubleclick\.net|googletagservices\.com|googletagmanager\.com"
     r"|google-analytics\.com|adtrafficquality\.google|adplus\.[a-z]+|amazon-adsystem\.com)/"
 )
 
-# Контейнеры рекламы и футер остаются в вёрстке даже при заблокированной сети и мешают кликам.
+# Ad containers and the footer stay in the markup even with the network blocked and get in the way of clicks.
 HIDE_PAGE_NOISE = """
 document.addEventListener("DOMContentLoaded", () => {
     const style = document.createElement("style");
@@ -43,20 +43,20 @@ def pytest_configure(config: pytest.Config) -> None:
 
 @pytest.fixture(scope="session")
 def pw() -> Iterator[Playwright]:
-    """Один экземпляр Playwright на сессию: общий для браузера и API-клиента."""
+    """One Playwright instance per session, shared by the browser and the API client."""
     with sync_playwright() as p:
         yield p
 
 
 @pytest.fixture(scope="session")
 def browser(pw: Playwright) -> Iterator[Browser]:
-    """Браузер на всю сессию. Движок задаёт BROWSER (chromium | firefox | webkit),
-    BROWSER_CHANNEL (chrome, msedge) запускает установленный в системе браузер.
+    """Browser for the whole session. BROWSER selects the engine (chromium | firefox | webkit),
+    BROWSER_CHANNEL (chrome, msedge) launches a browser installed in the system.
 
-    Свои фикстуры вместо pytest-playwright нужны ради env-конфигурации для Docker/CI
-    и вложений Allure при падении (трейс, скриншот).
+    Own fixtures instead of pytest-playwright are needed for env-based configuration in Docker/CI
+    and Allure attachments on failure (trace, screenshot).
     """
-    logger.info("Запуск браузера: %s, channel=%s", Settings.BROWSER, Settings.BROWSER_CHANNEL or "default")
+    logger.info("Launching browser: %s, channel=%s", Settings.BROWSER, Settings.BROWSER_CHANNEL or "default")
     launched = getattr(pw, Settings.BROWSER).launch(
         headless=Settings.HEADLESS,
         slow_mo=0 if Settings.HEADLESS else 100,
@@ -68,7 +68,7 @@ def browser(pw: Playwright) -> Iterator[Browser]:
 
 @pytest.fixture
 def context(browser: Browser, request: pytest.FixtureRequest) -> Iterator[BrowserContext]:
-    """Контекст на тест: реклама блокируется, трейс прикладывается к Allure только при падении."""
+    """Per-test context: ads are blocked, the trace is attached to Allure only on failure."""
     context = browser.new_context(viewport={"width": 1920, "height": 1080})
     context.route(AD_HOSTS, lambda route: route.abort())
     context.add_init_script(HIDE_PAGE_NOISE)
@@ -87,7 +87,7 @@ def context(browser: Browser, request: pytest.FixtureRequest) -> Iterator[Browse
 
 @pytest.fixture
 def page(context: BrowserContext, request: pytest.FixtureRequest) -> Iterator[Page]:
-    """Новая страница для каждого теста; скриншот при падении."""
+    """A fresh page for every test; screenshot on failure."""
     page = context.new_page()
     page.set_default_timeout(Settings.TIMEOUT)
     page.set_default_navigation_timeout(Settings.PAGE_LOAD_TIMEOUT)
@@ -97,15 +97,15 @@ def page(context: BrowserContext, request: pytest.FixtureRequest) -> Iterator[Pa
         try:
             png = page.screenshot(path=str(Settings.SCREENSHOTS_DIR / f"{_safe_name(request.node.name)}.png"))
             allure.attach(png, name="screenshot on failure", attachment_type=allure.attachment_type.PNG)
-        except Exception as exc:  # страница могла упасть вместе с браузером
-            logger.warning("Скриншот при падении не снят: %s", exc)
+        except Exception as exc:  # the page may have crashed together with the browser
+            logger.warning("Failure screenshot not taken: %s", exc)
     page.close()
 
 
 @pytest.fixture(autouse=True)
 def _allure_browser(request: pytest.FixtureRequest) -> None:
-    """Пометить UI-тест браузером: без этого результаты трёх движков имеют одинаковый
-    historyId и в общем отчёте Allure схлопываются в один."""
+    """Mark a UI test with its browser: without it, results of the three engines share one
+    historyId and collapse into one in the combined Allure report."""
     if "browser" in request.fixturenames:
         allure.dynamic.parameter("browser", Settings.BROWSER)
         allure.dynamic.parent_suite(Settings.BROWSER)
@@ -117,7 +117,7 @@ def _allure_browser(request: pytest.FixtureRequest) -> None:
 
 @pytest.fixture(scope="session")
 def bookstore(pw: Playwright) -> Iterator[BookStoreClient]:
-    """Клиент Book Store API. Браузер для API-тестов не запускается."""
+    """Book Store API client. No browser is launched for API tests."""
     request = pw.request.new_context(base_url=Settings.BASE_URL, timeout=Settings.TIMEOUT)
     yield BookStoreClient(request)
     request.dispose()
@@ -125,32 +125,32 @@ def bookstore(pw: Playwright) -> Iterator[BookStoreClient]:
 
 @pytest.fixture
 def api_user(bookstore: BookStoreClient) -> Iterator[dict[str, Any]]:
-    """Пользователь, созданный через API, с токеном. Удаляется после теста."""
+    """A user created through the API, with a token. Deleted after the test."""
     creds = TestData.bookstore_credentials()
-    with allure.step("Precondition: пользователь создан через API"):
+    with allure.step("Precondition: user created via API"):
         created = bookstore.create_user(creds["username"], creds["password"])
-        assert created.status == 201, f"Пользователь не создан: {created.status} {created.text()}"
+        assert created.status == 201, f"User not created: {created.status} {created.text()}"
         token = bookstore.generate_token(creds["username"], creds["password"]).json()
-        assert token["status"] == "Success", f"Токен не выдан: {token}"
+        assert token["status"] == "Success", f"Token not issued: {token}"
     user = {**creds, "user_id": created.json()["userID"], "token": token["token"], "expires": token["expires"]}
     yield user
 
-    with allure.step("Cleanup: пользователь удалён через API"):
-        # Свежий токен: UI-логин в тесте выдаёт новый и делает старый недействительным.
-        # Сетевой сбой в teardown не должен превращать пройденный тест в error.
+    with allure.step("Cleanup: user deleted via API"):
+        # Fresh token: a UI login in the test issues a new one and invalidates the old one.
+        # A network failure in teardown must not turn a passed test into an error.
         try:
             fresh = bookstore.generate_token(user["username"], user["password"]).json().get("token")
             if not fresh:
-                logger.warning("Пользователь %s не удалён: токен не выдан", user["username"])
+                logger.warning("User %s not deleted: token not issued", user["username"])
                 return
             resp = bookstore.delete_user(user["user_id"], fresh)
             if resp.status != 204:
-                logger.warning("Пользователь %s не удалён: %s %s", user["username"], resp.status, resp.text())
+                logger.warning("User %s not deleted: %s %s", user["username"], resp.status, resp.text())
         except PlaywrightError as exc:
-            logger.warning("Пользователь %s не удалён: %s", user["username"], exc)
+            logger.warning("User %s not deleted: %s", user["username"], exc)
 
 
-# --- Отчётность ---
+# --- Reporting ---
 
 
 def _failed(node: pytest.Item) -> bool:
@@ -159,20 +159,20 @@ def _failed(node: pytest.Item) -> bool:
 
 
 def _safe_name(name: str) -> str:
-    """Имя теста с параметрами (`test[min]`) пригодно как имя файла."""
+    """A test name with parameters (`test[min]`) made usable as a file name."""
     return re.sub(r"[^\w.-]+", "_", name)
 
 
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) -> Iterator[None]:
-    """Сохранить результат фазы теста в item.rep_<phase> для фикстур."""
+    """Store the result of each test phase in item.rep_<phase> for fixtures."""
     outcome = yield
     report = outcome.get_result()  # type: ignore[attr-defined]
     setattr(item, f"rep_{report.when}", report)
 
 
 def pytest_sessionfinish(session: pytest.Session) -> None:
-    """Окружение и категории падений для Allure (один раз, не в воркерах xdist)."""
+    """Environment and failure categories for Allure (once, not in xdist workers)."""
     alluredir = session.config.getoption("allure_report_dir", None)
     if not alluredir or hasattr(session.config, "workerinput"):
         return

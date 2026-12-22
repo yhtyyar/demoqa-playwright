@@ -1,4 +1,4 @@
-"""Тесты раздела Elements: Links, Upload and Download, Dynamic Properties."""
+"""Tests of the Elements section: Links, Upload and Download, Dynamic Properties."""
 
 import re
 from pathlib import Path
@@ -19,7 +19,6 @@ pytestmark = allure.feature("Elements")
 class TestLinks:
     @pytest.mark.smoke
     def test_home_link_opens_new_tab(self, page: Page) -> None:
-        """TC-L01."""
         links = LinksPage(page).open()
 
         new_tab = links.open_home_in_new_tab()
@@ -39,12 +38,12 @@ class TestLinks:
         ],
     )
     def test_api_link_returns_expected_status(self, page: Page, link_id: str, status: int, status_text: str) -> None:
-        """TC-L02..L07: реальный HTTP-статус ответа совпадает с тем, что страница показывает пользователю."""
+        """The real HTTP status of the response matches what the page shows the user."""
         links = LinksPage(page).open()
 
         response = links.click_api_link(link_id)
 
-        assert response.status == status, f"{link_id}: ожидался HTTP {status}, получен {response.status}"
+        assert response.status == status, f"{link_id}: expected HTTP {status}, got {response.status}"
         expect(links.response_message).to_contain_text(f"{status} and status text {status_text}")
 
 
@@ -52,20 +51,18 @@ class TestLinks:
 class TestUploadDownload:
     @pytest.mark.smoke
     def test_download_file(self, page: Page, tmp_path: Path) -> None:
-        """TC-UD01."""
         upload_download = UploadDownloadPage(page).open()
 
         download = upload_download.download()
         saved = tmp_path / download.suggested_filename
         download.save_as(saved)
 
-        assert download.suggested_filename == "sampleFile.jpeg", f"Имя файла: {download.suggested_filename}"
-        assert saved.stat().st_size > 0, "Скачанный файл пустой"
+        assert download.suggested_filename == "sampleFile.jpeg", f"File name: {download.suggested_filename}"
+        assert saved.stat().st_size > 0, "The downloaded file is empty"
 
     @pytest.mark.smoke
     @pytest.mark.parametrize("suffix", [".txt", ".csv"])
     def test_upload_file_shows_its_name(self, page: Page, tmp_path: Path, suffix: str) -> None:
-        """TC-UD02."""
         upload_download = UploadDownloadPage(page).open()
         file = tmp_path / f"upload{suffix}"
         file.write_text("id,name\n1,John\n")
@@ -77,11 +74,10 @@ class TestUploadDownload:
 
 @allure.story("Dynamic Properties")
 class TestDynamicProperties:
-    """Свойства элементов меняются через 5 с: ждём через `expect` с запасом, без sleep."""
+    """Element properties change after 5 s: wait through `expect` with headroom, no sleep."""
 
     @pytest.mark.smoke
     def test_enable_after_button_is_initially_disabled(self, page: Page) -> None:
-        """TC-D01."""
         dynamic = DynamicPropertiesPage(page).open()
 
         expect(dynamic.enable_after_button).to_be_disabled()
@@ -89,7 +85,6 @@ class TestDynamicProperties:
     @pytest.mark.regression
     @pytest.mark.slow
     def test_enable_after_button_becomes_enabled(self, page: Page) -> None:
-        """TC-D02."""
         dynamic = DynamicPropertiesPage(page).open()
 
         expect(dynamic.enable_after_button).to_be_enabled(timeout=DELAY_TIMEOUT_MS)
@@ -97,7 +92,7 @@ class TestDynamicProperties:
     @pytest.mark.regression
     @pytest.mark.slow
     def test_visible_after_button_appears(self, page: Page) -> None:
-        """TC-D03/D04: кнопки нет в DOM, через 5 с она появляется."""
+        """The button is absent from the DOM, and appears after 5 s."""
         dynamic = DynamicPropertiesPage(page).open()
 
         expect(dynamic.visible_after_button).to_have_count(0)
