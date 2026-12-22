@@ -27,7 +27,9 @@ class ProfilePage(BasePage):
     @allure.step("UI: удалить книгу {isbn} из профиля")
     def delete_book(self, isbn: str) -> Self:
         self.page.locator(f"#delete-record-{isbn}").click()
-        # Подтверждение в модалке demoqa завершается alert «Book deleted.»
+        # Подтверждение в модалке demoqa завершается alert «Book deleted.»: обработчик принимает его,
+        # а expect_event гарантирует, что диалог действительно появился.
         self.page.once("dialog", lambda dialog: dialog.accept())
-        self.page.locator("#closeSmallModal-ok").click()
+        with self.page.expect_event("dialog"):
+            self.page.locator("#closeSmallModal-ok").click()
         return self
