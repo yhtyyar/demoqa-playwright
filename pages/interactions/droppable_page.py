@@ -11,17 +11,15 @@ from pages.base_page import BasePage, SiteUnavailableError
 class DroppablePage(BasePage):
     """https://demoqa.com/droppable.
 
-    The header image loads late and pushes the content down, and jQuery UI initialises the draggables some time
-    after the markup is rendered. A drag started before that misses its target, so `open()` waits for the
-    `load` event and for the `ui-draggable` class. If jQuery UI never initialises, its script did not load
-    (the site drops connections now and then), which is an unavailable site and not a failed check.
+    jQuery UI initialises the draggables some time after the markup is rendered. A drag started before that
+    misses its target, so `open()` waits for the `ui-draggable` class. If jQuery UI never initialises, its script
+    did not load (the site drops connections now and then), which is an unavailable site and not a failed check.
     """
 
     path = "/droppable"
 
     def open(self) -> Self:
         super().open()
-        self.page.wait_for_load_state("load")
         try:
             expect(self.page.locator("#draggable")).to_have_class(re.compile(r"\bui-draggable\b"))
         except AssertionError:

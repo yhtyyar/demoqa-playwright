@@ -48,9 +48,16 @@ class BasePage:
         return self
 
     def wait_for_app(self) -> Self:
-        """Wait for the header, which every demoqa page renders; a blank page means the site failed to deliver it."""
+        """Wait for the header, which every demoqa page renders; a blank page means the site failed to deliver it.
+
+        The logo has no reserved size: when it finishes loading, the whole page jumps down by its height. A click made
+        in that moment lands on a neighbouring element (Firefox on a slow runner, ~50 ms window), so the page counts
+        as ready only when the logo is loaded.
+        """
+        banner = self.page.get_by_role("banner")
         try:
-            expect(self.page.get_by_role("banner")).to_be_visible(timeout=APP_READY_TIMEOUT_MS)
+            expect(banner).to_be_visible(timeout=APP_READY_TIMEOUT_MS)
+            expect(banner.get_by_role("img")).to_have_js_property("complete", True, timeout=APP_READY_TIMEOUT_MS)
         except AssertionError:
             raise SiteUnavailableError(f"{self.page.url}: the application did not render") from None
         return self
