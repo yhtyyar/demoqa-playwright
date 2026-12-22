@@ -47,6 +47,7 @@ class TestCatalogMocks:
     @pytest.mark.regression
     @pytest.mark.xfail(
         strict=True,
+        raises=AssertionError,
         reason="demoqa defect: when GET /BookStore/v1/Books fails with 500 the whole React app unmounts "
         "and the page is blank instead of showing an error",
     )

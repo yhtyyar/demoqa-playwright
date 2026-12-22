@@ -22,6 +22,11 @@ class ProfilePage(BasePage):
         return self.page.locator("#userName-value")
 
     @property
+    def guest_notice(self) -> Locator:
+        """What a visitor without a session sees instead of the profile."""
+        return self.page.get_by_text("you are not logged into the Book Store")
+
+    @property
     def logout_button(self) -> Locator:
         return self.page.get_by_role("button", name="Logout")
 

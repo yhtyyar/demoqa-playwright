@@ -12,6 +12,8 @@ from pages.forms.practice_form_page import PracticeFormPage
 
 pytestmark = [allure.feature("Forms"), allure.story("Practice Form")]
 
+# Set on the form when Submit is pressed, valid or not: proves the submit was processed before absence is asserted.
+WAS_VALIDATED = re.compile(r"\bwas-validated\b")
 VALID_REQUIRED = {"first_name": "Ann", "last_name": "Lee", "gender": "Male", "mobile": "1234567890"}
 
 
@@ -83,7 +85,7 @@ class TestPracticeForm:
         form.submit()
 
         expect(form.result_modal).to_have_count(0)
-        expect(form.form).to_have_class(re.compile(r"\bwas-validated\b"))
+        expect(form.form).to_have_class(WAS_VALIDATED)
         for required in (form.first_name, form.last_name, form.mobile):
             expect(required).to_have_css("border-color", "rgb(220, 53, 69)")
 
@@ -99,6 +101,7 @@ class TestPracticeForm:
 
         form.fill_required(**{**VALID_REQUIRED, blank: ""}).submit()
 
+        expect(form.form).to_have_class(WAS_VALIDATED)
         expect(form.result_modal).to_have_count(0)
         expect(form.invalid_fields).to_have_count(invalid_count)
 
@@ -109,6 +112,7 @@ class TestPracticeForm:
 
         form.fill_required(**{**VALID_REQUIRED, "mobile": mobile}).submit()
 
+        expect(form.form).to_have_class(WAS_VALIDATED)
         expect(form.result_modal).to_have_count(0)
         expect(form.invalid_fields).to_have_count(1)
         expect(form.mobile).to_have_css("border-color", "rgb(220, 53, 69)")
@@ -129,6 +133,7 @@ class TestPracticeForm:
         form.email.fill("not-an-email")
         form.submit()
 
+        expect(form.form).to_have_class(WAS_VALIDATED)
         expect(form.result_modal).to_have_count(0)
         expect(form.invalid_fields).to_have_count(1)
 

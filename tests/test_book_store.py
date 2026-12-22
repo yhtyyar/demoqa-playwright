@@ -76,6 +76,7 @@ class TestBookStoreHybrid:
 
         profile.open()
 
+        expect(profile.guest_notice).to_be_visible()
         expect(profile.user_name).to_be_hidden()
 
     @pytest.mark.regression
