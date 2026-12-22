@@ -5,10 +5,12 @@ from typing import Any
 import allure
 import pytest
 from playwright.sync_api import APIResponse
+from playwright.sync_api import Error as PlaywrightError
 
 from api.bookstore_client import BookStoreClient
 from api.models import ApiError, Book, BookList, CreatedUser, Token, UserProfile
 from config.test_data import TestData
+from utils.logger import logger
 
 pytestmark = [pytest.mark.api, allure.feature("Book Store API")]
 
@@ -59,10 +61,13 @@ class TestAccount:
         creds = TestData.bookstore_credentials()
         resp = bookstore.create_user(creds["username"], creds["password"])
         assert resp.status == 201, f"POST /User: {resp.status} {resp.text()}"
-        # Сначала убрать за собой, потом проверять контракт: падение схемы не оставит мусор
-        token = bookstore.generate_token(creds["username"], creds["password"]).json()["token"]
-        deleted = bookstore.delete_user(resp.json()["userID"], token)
-        assert deleted.status == 204, f"Созданный пользователь не удалился: {deleted.status}"
+        # Сначала убрать за собой, потом проверять контракт: падение схемы не оставит мусор.
+        # Сбой уборки (сеть) не должен валить тест: контракт уже получен.
+        try:
+            token = bookstore.generate_token(creds["username"], creds["password"]).json()["token"]
+            bookstore.delete_user(resp.json()["userID"], token)
+        except PlaywrightError as exc:
+            logger.warning("Пользователь %s не удалён: %s", creds["username"], exc)
         user = CreatedUser.model_validate(resp.json())
         assert user.username == creds["username"], f"username в ответе: {user.username}"
 

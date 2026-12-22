@@ -11,6 +11,7 @@ from typing import Any
 import allure
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page, Playwright, expect, sync_playwright
+from playwright.sync_api import Error as PlaywrightError
 
 from api.bookstore_client import BookStoreClient
 from config.settings import Settings
@@ -136,13 +137,17 @@ def api_user(bookstore: BookStoreClient) -> Iterator[dict[str, Any]]:
 
     with allure.step("Cleanup: пользователь удалён через API"):
         # Свежий токен: UI-логин в тесте выдаёт новый и делает старый недействительным.
-        fresh = bookstore.generate_token(user["username"], user["password"]).json().get("token")
-        if not fresh:
-            logger.warning("Пользователь %s не удалён: токен не выдан", user["username"])
-            return
-        resp = bookstore.delete_user(user["user_id"], fresh)
-        if resp.status != 204:
-            logger.warning("Пользователь %s не удалён: %s %s", user["username"], resp.status, resp.text())
+        # Сетевой сбой в teardown не должен превращать пройденный тест в error.
+        try:
+            fresh = bookstore.generate_token(user["username"], user["password"]).json().get("token")
+            if not fresh:
+                logger.warning("Пользователь %s не удалён: токен не выдан", user["username"])
+                return
+            resp = bookstore.delete_user(user["user_id"], fresh)
+            if resp.status != 204:
+                logger.warning("Пользователь %s не удалён: %s %s", user["username"], resp.status, resp.text())
+        except PlaywrightError as exc:
+            logger.warning("Пользователь %s не удалён: %s", user["username"], exc)
 
 
 # --- Отчётность ---
