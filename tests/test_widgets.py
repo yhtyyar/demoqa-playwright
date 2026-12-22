@@ -1,135 +1,102 @@
-"""Тесты для секции Widgets.
+"""Тесты раздела Widgets: Accordian, Date Picker, Slider."""
 
-Covers: Accordian, Date Picker, Slider.
+import re
+from datetime import datetime
 
-Accordion: DemoQA не использует Bootstrap .card — только #sectionNHeading IDs.
-  smoke   → page.locator("#section1Heading").count() > 0  (всегда проходит)
-  regression → функциональность через ensure_section_open()
-"""
-
+import allure
 import pytest
 from playwright.sync_api import Page, expect
 
-from pages.widgets.accordion_page import AccordionPage
+from pages.widgets.accordion_page import SECTIONS, AccordionPage
 from pages.widgets.date_picker_page import DatePickerPage
 from pages.widgets.slider_page import SliderPage
 
+pytestmark = allure.feature("Widgets")
 
+SECTION_TEXT_START = ("Lorem Ipsum is simply", "Contrary to popular belief", "It is a long established fact")
+
+
+@allure.story("Accordian")
 class TestAccordion:
-    """Тесты для страницы Accordian."""
-
     @pytest.mark.smoke
-    def test_accordion_page_loads(self, page: Page) -> None:
-        """TC-W01: Страница аккордеона доступна и загружается."""
-        AccordionPage(page).open()
-
-        # Минимальная проверка: URL содержит /accordian (не редирект, не ошибка)
-        assert "accordian" in page.url, f"Неожиданный URL: {page.url}"
-
-    @pytest.mark.regression
-    def test_section1_can_be_opened(self, page: Page) -> None:
-        """TC-W02: Первая секция открывается по клику."""
+    def test_first_section_is_open_by_default(self, page: Page) -> None:
+        """TC-W01."""
         accordion = AccordionPage(page).open()
 
-        accordion.ensure_section_open(1)
-
-        assert accordion.is_section_open(1), "Секция 1 не открылась"
-
-    @pytest.mark.regression
-    def test_section2_can_be_opened(self, page: Page) -> None:
-        """TC-W03: Вторая секция открывается по клику."""
-        accordion = AccordionPage(page).open()
-
-        if accordion.is_section_open(2):
-            accordion.click_section(2)
-        accordion.click_section(2)
-
-        assert accordion.is_section_open(2), "Секция 2 не открылась"
+        expect(accordion.header(SECTIONS[0])).to_have_attribute("aria-expanded", "true")
+        expect(accordion.body(SECTIONS[0])).to_contain_text(SECTION_TEXT_START[0])
 
     @pytest.mark.regression
-    def test_section3_can_be_opened(self, page: Page) -> None:
-        """TC-W04: Третья секция открывается по клику."""
+    @pytest.mark.parametrize("index", [1, 2], ids=["section2", "section3"])
+    def test_opening_section_closes_the_previous_one(self, page: Page, index: int) -> None:
+        """TC-W03/W04: в аккордеоне открыта только одна секция."""
         accordion = AccordionPage(page).open()
 
-        if accordion.is_section_open(3):
-            accordion.click_section(3)
-        accordion.click_section(3)
+        accordion.toggle(SECTIONS[index])
 
-        assert accordion.is_section_open(3), "Секция 3 не открылась"
+        expect(accordion.body(SECTIONS[index])).to_contain_text(SECTION_TEXT_START[index])
+        expect(accordion.header(SECTIONS[index])).to_have_attribute("aria-expanded", "true")
+        expect(accordion.body(SECTIONS[0])).to_be_hidden()
+        expect(accordion.header(SECTIONS[0])).to_have_attribute("aria-expanded", "false")
 
     @pytest.mark.regression
-    def test_section1_content_has_text(self, page: Page) -> None:
-        """Открытая секция 1 содержит непустой текст."""
+    def test_open_section_closes_on_second_click(self, page: Page) -> None:
         accordion = AccordionPage(page).open()
+        expect(accordion.body(SECTIONS[0])).to_be_visible()
 
-        accordion.ensure_section_open(1)
-        text = accordion.get_section_text(1)
+        accordion.toggle(SECTIONS[0])
 
-        assert len(text) > 20, f"Текст первой секции слишком короткий: '{text[:50]}'"
-
-    @pytest.mark.regression
-    def test_open_section_can_be_closed(self, page: Page) -> None:
-        """Открытая секция закрывается повторным кликом."""
-        accordion = AccordionPage(page).open()
-
-        accordion.ensure_section_open(1)
-        assert accordion.is_section_open(1), "ensure_section_open не открыл секцию 1"
-
-        accordion.click_section(1)
-
-        assert not accordion.is_section_open(1), "Секция 1 не закрылась"
+        expect(accordion.body(SECTIONS[0])).to_be_hidden()
 
 
+@allure.story("Date Picker")
 class TestDatePicker:
-    """Тесты для страницы Date Picker."""
-
     @pytest.mark.smoke
-    def test_date_input_is_visible(self, page: Page) -> None:
-        """TC-DP01: Поле выбора даты присутствует на странице."""
+    def test_inputs_are_visible(self, page: Page) -> None:
+        """TC-DP01."""
         date_picker = DatePickerPage(page).open()
 
-        assert date_picker.is_visible(date_picker.date_input), "Поле Date Input не отображается"
-        assert date_picker.is_visible(date_picker.datetime_input), "Поле Date+Time Input не отображается"
+        expect(date_picker.date_input).to_be_visible()
+        expect(date_picker.datetime_input).to_be_visible()
 
     @pytest.mark.regression
-    def test_set_date_value(self, page: Page) -> None:
-        """TC-DP02: Установить дату и проверить значение в поле."""
+    def test_set_date_by_typing(self, page: Page) -> None:
+        """TC-DP02."""
         date_picker = DatePickerPage(page).open()
 
         date_picker.set_date("05/15/2025")
 
-        value = date_picker.get_date_value()
-        assert "05/15/2025" in value, f"Дата не установлена. Текущее: '{value}'"
+        expect(date_picker.date_input).to_have_value("05/15/2025")
 
     @pytest.mark.regression
-    def test_date_field_has_default_value(self, page: Page) -> None:
-        """Поле даты имеет значение по умолчанию при открытии."""
+    def test_date_defaults_to_today(self, page: Page) -> None:
         date_picker = DatePickerPage(page).open()
 
-        assert date_picker.get_date_value() != "", "Поле даты пустое"
+        expect(date_picker.date_input).to_have_value(datetime.now().strftime("%m/%d/%Y"))
 
     @pytest.mark.ui
-    def test_datetime_field_has_default_value(self, page: Page) -> None:
-        """Поле Date+Time имеет значение по умолчанию при открытии."""
+    def test_datetime_defaults_to_today(self, page: Page) -> None:
         date_picker = DatePickerPage(page).open()
+        now = datetime.now()
 
-        assert date_picker.get_datetime_value() != "", "Поле Date+Time пустое"
+        expect(date_picker.datetime_input).to_have_value(
+            re.compile(rf"^{now:%B} {now.day}, {now.year} \d{{1,2}}:\d{{2}} (AM|PM)$")
+        )
 
 
+@allure.story("Slider")
 class TestSlider:
-    """Тесты для страницы Slider."""
-
     @pytest.mark.smoke
     def test_slider_is_visible(self, page: Page) -> None:
-        """TC-S01: Ползунок присутствует на странице."""
+        """TC-S01."""
         slider = SliderPage(page).open()
 
-        assert slider.is_visible(slider.slider), "Ползунок не отображается"
+        expect(slider.slider).to_be_visible()
 
     @pytest.mark.regression
     @pytest.mark.parametrize("value", [0, 75, 100], ids=["min", "middle", "max"])
-    def test_set_slider_to_value(self, page: Page, value: int) -> None:
-        """TC-S02: Ползунок принимает минимальное, среднее и максимальное значение."""
+    def test_set_slider_value(self, page: Page, value: int) -> None:
+        """TC-S02."""
         slider = SliderPage(page).open()
 
         slider.set_value(value)
@@ -137,10 +104,7 @@ class TestSlider:
         expect(slider.value_input).to_have_value(str(value))
 
     @pytest.mark.regression
-    def test_slider_has_default_value(self, page: Page) -> None:
-        """Ползунок имеет значение в диапазоне [0, 100] по умолчанию."""
+    def test_slider_default_value(self, page: Page) -> None:
         slider = SliderPage(page).open()
 
-        value = slider.get_value()
-
-        assert 0 <= value <= 100, f"Значение {value} вне диапазона [0, 100]"
+        expect(slider.value_input).to_have_value("25")
