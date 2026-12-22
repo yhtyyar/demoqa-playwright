@@ -1,200 +1,133 @@
-"""Тесты для секции Alerts, Frame & Windows.
+"""Тесты раздела Alerts, Frame & Windows.
 
-Эта секция демонстрирует уникальные возможности Playwright:
-- Перехват browser dialog (alert/confirm/prompt) через page.on('dialog')
-- Перехват новых вкладок/окон через context.expect_page()
-- Работа с iframe через page.frame_locator() и цепочку вложенных frame_locator
-- Работа с модальными окнами Bootstrap
+Показывают то, что есть в Playwright из коробки:
+- диалоги alert/confirm/prompt (`page.once("dialog")` + `expect_event`);
+- новые вкладки и окна (`context.expect_page()`);
+- вложенные iframe (`frame_locator`);
+- модальные окна Bootstrap.
 """
 
+import allure
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
+from config.settings import Settings
+from config.test_data import TestData
 from pages.alerts_frame_windows.alerts_page import AlertsPage
 from pages.alerts_frame_windows.browser_windows_page import BrowserWindowsPage
 from pages.alerts_frame_windows.frames_page import FramesPage, NestedFramesPage
 from pages.alerts_frame_windows.modal_dialogs_page import ModalDialogsPage
 
+pytestmark = allure.feature("Alerts, Frame & Windows")
 
+MESSAGES = TestData.EXPECTED_MESSAGES
+
+
+@allure.story("Alerts")
 class TestAlerts:
-    """Тесты для страницы Alerts — browser dialog handling."""
-
     @pytest.mark.smoke
-    def test_simple_alert_shows_message(self, page: Page) -> None:
-        """TC-A01: Простой alert — принять и проверить сообщение."""
+    def test_simple_alert_message(self, page: Page) -> None:
+        """TC-A01."""
         alerts = AlertsPage(page).open()
 
-        message = alerts.accept_alert_and_get_message()
-
-        assert message != "", "Alert не вернул сообщение"
-        assert "alert" in message.lower() or len(message) > 0, f"Неожиданное сообщение alert: '{message}'"
+        assert alerts.accept_alert() == MESSAGES["alert"]
 
     @pytest.mark.regression
-    def test_confirm_dialog_accepted(self, page: Page) -> None:
-        """TC-A02: Confirm-диалог — принять (OK) и проверить результат."""
+    @pytest.mark.parametrize(
+        ("accept", "result"),
+        [(True, MESSAGES["confirm_ok"]), (False, MESSAGES["confirm_cancel"])],
+        ids=["ok", "cancel"],
+    )
+    def test_confirm_dialog(self, page: Page, accept: bool, result: str) -> None:
+        """TC-A02/A03."""
         alerts = AlertsPage(page).open()
 
-        alerts.confirm_dialog(accept=True)
+        assert alerts.answer_confirm(accept=accept) == MESSAGES["confirm"]
 
-        result = alerts.get_confirm_result()
-        assert "Ok" in result, f"Ожидался 'Ok' в результате, получен: '{result}'"
+        expect(alerts.confirm_result).to_have_text(result)
 
     @pytest.mark.regression
-    def test_confirm_dialog_dismissed(self, page: Page) -> None:
-        """TC-A03: Confirm-диалог — отклонить (Cancel) и проверить результат."""
+    def test_prompt_dialog(self, page: Page) -> None:
+        """TC-A04."""
         alerts = AlertsPage(page).open()
 
-        alerts.confirm_dialog(accept=False)
+        assert alerts.answer_prompt("Playwright Test Input") == MESSAGES["prompt"]
 
-        result = alerts.get_confirm_result()
-        assert "Cancel" in result, f"Ожидался 'Cancel' в результате, получен: '{result}'"
-
-    @pytest.mark.regression
-    def test_prompt_with_text_input(self, page: Page) -> None:
-        """TC-A04: Prompt-диалог — ввести текст и проверить результат."""
-        alerts = AlertsPage(page).open()
-        test_text = "Playwright Test Input"
-
-        alerts.fill_prompt_and_accept(test_text)
-
-        result = alerts.get_prompt_result()
-        assert test_text in result, f"Введённый текст '{test_text}' не найден в результате: '{result}'"
+        expect(alerts.prompt_result).to_have_text("You entered Playwright Test Input")
 
     @pytest.mark.regression
     @pytest.mark.slow
     def test_timer_alert_appears_after_delay(self, page: Page) -> None:
-        """TC-A05: Timer alert — появляется через 5 секунд."""
+        """TC-A05."""
         alerts = AlertsPage(page).open()
 
-        message = alerts.accept_timer_alert()
-
-        assert message != "", "Timer alert не вернул сообщение (не появился за 6 сек)"
+        assert alerts.accept_timer_alert() == MESSAGES["timer_alert"]
 
 
+@allure.story("Browser Windows")
 class TestBrowserWindows:
-    """Тесты для страницы Browser Windows — новые вкладки и окна."""
-
     @pytest.mark.smoke
-    def test_new_tab_opens_with_correct_content(self, page: Page) -> None:
-        """TC-BW01: Открытие новой вкладки — контент корректен."""
+    @pytest.mark.parametrize("kind", ["tab", "window"])
+    def test_new_page_has_sample_content(self, page: Page, kind: str) -> None:
+        """TC-BW01/BW02: новая вкладка и окно открывают sample page, исходная страница остаётся на месте."""
         browser_windows = BrowserWindowsPage(page).open()
 
-        text = browser_windows.open_new_tab_and_get_text()
+        popup = browser_windows.open_new_tab() if kind == "tab" else browser_windows.open_new_window()
 
-        assert "This is a sample page" in text, f"Неожиданный текст на новой вкладке: '{text}'"
-
-    @pytest.mark.regression
-    def test_new_window_opens_with_correct_content(self, page: Page) -> None:
-        """TC-BW02: Открытие нового окна — контент корректен."""
-        browser_windows = BrowserWindowsPage(page).open()
-
-        text = browser_windows.open_new_window_and_get_text()
-
-        assert "This is a sample page" in text, f"Неожиданный текст в новом окне: '{text}'"
-
-    @pytest.mark.regression
-    def test_original_page_stays_active_after_new_tab(self, page: Page) -> None:
-        """Исходная вкладка остаётся активной после открытия новой."""
-        browser_windows = BrowserWindowsPage(page).open()
-
-        browser_windows.open_new_tab_and_get_text()
-
-        assert "browser-windows" in page.url, "URL исходной страницы изменился после открытия новой вкладки"
+        expect(popup.locator("#sampleHeading")).to_have_text(MESSAGES["sample_page"])
+        expect(page).to_have_url(f"{Settings.BASE_URL}{BrowserWindowsPage.path}")
 
 
+@allure.story("Frames")
 class TestFrames:
-    """Тесты для страницы Frames — работа с iframe."""
-
     @pytest.mark.smoke
-    def test_frame1_has_correct_text(self, page: Page) -> None:
-        """TC-F01: Первый фрейм содержит ожидаемый текст."""
+    @pytest.mark.parametrize("frame_id", ["frame1", "frame2"])
+    def test_frame_heading(self, page: Page, frame_id: str) -> None:
+        """TC-F01/F02."""
         frames = FramesPage(page).open()
 
-        text = frames.get_frame1_text()
-
-        assert "This is a sample page" in text, f"Неожиданный текст в frame1: '{text}'"
-
-    @pytest.mark.regression
-    def test_frame2_has_correct_text(self, page: Page) -> None:
-        """TC-F02: Второй фрейм содержит ожидаемый текст."""
-        frames = FramesPage(page).open()
-
-        text = frames.get_frame2_text()
-
-        assert "This is a sample page" in text, f"Неожиданный текст в frame2: '{text}'"
-
-    @pytest.mark.regression
-    def test_both_frames_load_independently(self, page: Page) -> None:
-        """Оба фрейма загружаются и содержат текст независимо друг от друга."""
-        frames = FramesPage(page).open()
-
-        text1 = frames.get_frame1_text()
-        text2 = frames.get_frame2_text()
-
-        assert text1 != "", "Frame1 пустой"
-        assert text2 != "", "Frame2 пустой"
-        assert text1 == text2, f"Ожидался одинаковый контент в обоих фреймах: '{text1}' vs '{text2}'"
+        expect(frames.heading(frame_id)).to_have_text(MESSAGES["sample_page"])
 
 
+@allure.story("Nested Frames")
 class TestNestedFrames:
-    """Тесты для страницы Nested Frames — вложенные iframe."""
-
     @pytest.mark.smoke
-    def test_parent_frame_has_content(self, page: Page) -> None:
-        """TC-NF01: Родительский фрейм содержит текст."""
+    def test_parent_frame_content(self, page: Page) -> None:
+        """TC-NF01."""
         nested = NestedFramesPage(page).open()
 
-        text = nested.get_parent_frame_text()
-
-        assert "Parent frame" in text, f"Текст 'Parent frame' не найден в родительском фрейме: '{text}'"
+        expect(nested.parent_frame.locator("body")).to_contain_text("Parent frame")
 
     @pytest.mark.regression
-    def test_child_frame_has_content(self, page: Page) -> None:
-        """TC-NF02: Дочерний фрейм внутри родительского содержит текст."""
+    def test_child_frame_content(self, page: Page) -> None:
+        """TC-NF02."""
         nested = NestedFramesPage(page).open()
 
-        text = nested.get_child_frame_text()
-
-        assert "Child Iframe" in text, f"Текст 'Child Iframe' не найден в дочернем фрейме: '{text}'"
+        expect(nested.child_frame.locator("body")).to_have_text("Child Iframe")
 
 
+@allure.story("Modal Dialogs")
 class TestModalDialogs:
-    """Тесты для страницы Modal Dialogs — Bootstrap модальные окна."""
-
     @pytest.mark.smoke
     def test_small_modal_opens_and_closes(self, page: Page) -> None:
-        """TC-MD01: Маленькое модальное окно открывается и закрывается."""
+        """TC-MD01."""
         modal = ModalDialogsPage(page).open()
 
-        modal.open_small_modal()
-        assert modal.is_modal_open(), "Маленькое модальное окно не открылось"
-        title = modal.get_modal_title()
-        assert "Small Modal" in title, f"Неожиданный заголовок: '{title}'"
+        modal.small_modal_button.click()
+        expect(modal.title).to_have_text("Small Modal")
+        expect(modal.body).to_have_text("This is a small modal. It has very less content")
 
-        modal.close_small_modal()
-        assert not modal.is_modal_open(), "Маленькое модальное окно не закрылось"
+        modal.close_button.click()
+        expect(modal.modal).to_be_hidden()
 
     @pytest.mark.regression
     def test_large_modal_opens_and_closes(self, page: Page) -> None:
-        """TC-MD02: Большое модальное окно открывается, содержит текст, закрывается."""
+        """TC-MD02."""
         modal = ModalDialogsPage(page).open()
 
-        modal.open_large_modal()
-        assert modal.is_modal_open(), "Большое модальное окно не открылось"
-        title = modal.get_modal_title()
-        assert "Large Modal" in title, f"Неожиданный заголовок: '{title}'"
-        body = modal.get_modal_body_text()
-        assert len(body) > 50, "Тело большого модального окна слишком короткое"
+        modal.large_modal_button.click()
+        expect(modal.title).to_have_text("Large Modal")
+        expect(modal.body).to_contain_text("Lorem Ipsum is simply dummy text")
 
-        modal.close_large_modal()
-        assert not modal.is_modal_open(), "Большое модальное окно не закрылось"
-
-    @pytest.mark.regression
-    def test_small_modal_body_content(self, page: Page) -> None:
-        """Тело маленького модального окна содержит ожидаемый текст."""
-        modal = ModalDialogsPage(page).open()
-
-        modal.open_small_modal()
-
-        body = modal.get_modal_body_text()
-        assert "small modal" in body.lower(), f"Неожиданный контент тела: '{body}'"
+        modal.close_button.click()
+        expect(modal.modal).to_be_hidden()
