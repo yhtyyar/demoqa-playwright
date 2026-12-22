@@ -18,35 +18,39 @@ class BookStoreClient:
     def _auth(token: str | None) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"} if token else {}
 
+    # Steps are opened inline (not via @allure.step): the decorator records every argument
+    # as a step parameter, which would leak passwords and tokens into the public report.
+
     # --- Account ---
 
-    @allure.step("API: создать пользователя {username}")
     def create_user(self, username: str, password: str) -> APIResponse:
-        return self.request.post("/Account/v1/User", data={"userName": username, "password": password})
+        with allure.step(f"API: create user {username}"):
+            return self.request.post("/Account/v1/User", data={"userName": username, "password": password})
 
-    @allure.step("API: получить токен для {username}")
     def generate_token(self, username: str, password: str) -> APIResponse:
-        return self.request.post("/Account/v1/GenerateToken", data={"userName": username, "password": password})
+        with allure.step(f"API: generate token for {username}"):
+            return self.request.post("/Account/v1/GenerateToken", data={"userName": username, "password": password})
 
-    @allure.step("API: получить профиль {user_id}")
     def get_user(self, user_id: str, token: str | None) -> APIResponse:
-        return self.request.get(f"/Account/v1/User/{user_id}", headers=self._auth(token))
+        with allure.step(f"API: get profile {user_id}"):
+            return self.request.get(f"/Account/v1/User/{user_id}", headers=self._auth(token))
 
-    @allure.step("API: удалить пользователя {user_id}")
     def delete_user(self, user_id: str, token: str) -> APIResponse:
-        return self.request.delete(f"/Account/v1/User/{user_id}", headers=self._auth(token))
+        with allure.step(f"API: delete user {user_id}"):
+            return self.request.delete(f"/Account/v1/User/{user_id}", headers=self._auth(token))
 
     # --- BookStore ---
 
-    @allure.step("API: список книг")
     def get_books(self) -> APIResponse:
-        return self.request.get("/BookStore/v1/Books")
+        with allure.step("API: list books"):
+            return self.request.get("/BookStore/v1/Books")
 
-    @allure.step("API: книга {isbn}")
     def get_book(self, isbn: str) -> APIResponse:
-        return self.request.get("/BookStore/v1/Book", params={"ISBN": isbn})
+        with allure.step(f"API: get book {isbn}"):
+            return self.request.get("/BookStore/v1/Book", params={"ISBN": isbn})
 
-    @allure.step("API: добавить книги {isbns} пользователю {user_id}")
     def add_books(self, user_id: str, token: str, isbns: Iterable[str]) -> APIResponse:
-        payload = {"userId": user_id, "collectionOfIsbns": [{"isbn": i} for i in isbns]}
-        return self.request.post("/BookStore/v1/Books", data=payload, headers=self._auth(token))
+        isbns = list(isbns)
+        with allure.step(f"API: add books {isbns} to user {user_id}"):
+            payload = {"userId": user_id, "collectionOfIsbns": [{"isbn": i} for i in isbns]}
+            return self.request.post("/BookStore/v1/Books", data=payload, headers=self._auth(token))
