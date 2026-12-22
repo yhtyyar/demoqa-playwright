@@ -1,221 +1,193 @@
-# Playwright Python Automation Framework
+# demoqa-playwright
 
-[![CI/CD](https://github.com/yhtyyar/demoqa-playwright/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/yhtyyar/demoqa-playwright/actions/workflows/tests.yml)
-[![Allure Report](https://img.shields.io/badge/Allure_Report-GitHub_Pages-2ea44f?logo=testinglibrary&logoColor=white)](https://yhtyyar.github.io/demoqa-playwright)
-[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://python.org)
-[![Playwright](https://img.shields.io/badge/Playwright-1.42-45ba4b?logo=playwright&logoColor=white)](https://playwright.dev/python/)
-[![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000)](https://github.com/psf/black)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](https://opensource.org/licenses/MIT)
+[![CI](https://github.com/yhtyyar/demoqa-playwright/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/yhtyyar/demoqa-playwright/actions/workflows/tests.yml)
+[![Allure Report](https://img.shields.io/badge/Allure_Report-GitHub_Pages-2ea44f?logo=testinglibrary&logoColor=white)](https://yhtyyar.github.io/demoqa-playwright/)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://python.org)
+[![Playwright](https://img.shields.io/badge/Playwright-1.66-45ba4b?logo=playwright&logoColor=white)](https://playwright.dev/python/)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![mypy](https://www.mypy-lang.org/static/mypy_badge.svg)](https://mypy-lang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
-> **QA Automation Portfolio** — enterprise-grade test framework built with Playwright, Python and Docker.  
-> **96 tests** (80 UI + 16 API) · **3 browser engines** · **Live Allure Report** · **Full CI/CD pipeline**
+End-to-end and API tests for the public practice site [demoqa.com](https://demoqa.com), written with
+Playwright, pytest and Allure (Python, sync API).
 
-**[→ Live Allure Report](https://yhtyyar.github.io/demoqa-playwright)** — interactive test results with trend history, updated on every push to `main`.
+**86 tests**: 70 UI (each runs on Chromium, Firefox and WebKit) and 16 API (run once, no browser).
+Python 3.11+, strict `mypy`, `ruff`, CI on GitHub Actions.
 
----
-
-## What this framework demonstrates
-
-| Practice | Where |
-| --- | --- |
-| **API + UI layers** | `api/` — Book Store API client on Playwright `APIRequestContext`; responses validated by pydantic schemas (`api/models.py`), so a contract change fails as a schema error, not as a vague UI timeout |
-| **Hybrid tests** | `tests/test_book_store.py` — user and data are created via API, checked in UI, and vice versa (delete in UI → verify on backend). UI login runs once in its own test; the rest get the session from API cookies |
-| **Isolated test data** | `config/test_data.py` — Faker factories return fresh data per call; API users are created and deleted by the `api_user` fixture |
-| **Readable negative cases** | `pytest.mark.parametrize` with ids (`too_short`, `no_digit`, …) for the password policy; every assert carries a message with the actual value |
-| **Stability** | Ad and analytics hosts are blocked at network level (`context.route`) before they render; web-first `expect()` instead of sleeps; reruns (`pytest-rerunfailures`) are enabled **only in CI**, and every rerun is listed in the job Summary as flaky instead of being hidden |
-| **Debuggable failures** | On failure a screenshot and a Playwright trace are attached to Allure (`npx playwright show-trace trace.zip`) and uploaded as CI artifacts |
-| **Reporting** | Allure steps on API calls and preconditions, `environment.properties`, failure categories (site/network, contract violations, product defects, test defects) |
-| **Browser coverage** | Chromium, Firefox, WebKit matrix; API suite runs once (engine-independent) |
-| **Reproducible runs** | Docker + `gosu` solve UID mismatch on volume mounts — identical behaviour locally and in CI |
-
-Known limits: tests run against the public demoqa.com, so site-side outages are possible; a few short animation waits remain in the Accordion and Check Box page objects.
-
---- | --- |
-| **Browser coverage** | Chromium, Firefox, WebKit in parallel CI matrix — one commit covers all engine families |
-| **Stable waits** | Web-first `expect()` assertions and `wait_for`/`expect_event` instead of fixed sleeps; a few short animation waits remain in the Accordion and Check Box page objects. Tests run against the public demoqa.com, so occasional site-side instability is possible |
-| **Playwright-specific scenarios** | `dialog` handler for alerts/prompt, `context.expect_page()` for new tabs, nested `frame_locator()` |
-| **Reproducible runs** | Docker + `gosu` solve UID mismatch on volume mounts — identical behaviour locally and in CI |
-| **Living documentation** | Allure Report auto-deployed to GitHub Pages with per-run history trend |
-| **Commit-time quality gate** | `pre-commit` with `black` + `flake8` rejects non-conforming code before it reaches CI |
+**[Allure report](https://yhtyyar.github.io/demoqa-playwright/)** — results of all three browsers in one report,
+published from `main` (see [Reports](#reports)).
 
 ---
+
+## What is in the project
+
+| Area | Where | What it does |
+| --- | --- | --- |
+| **API layer** | `api/` | Book Store client on Playwright `APIRequestContext`; responses are validated by pydantic models, so a contract change fails as a schema error and not as a UI timeout |
+| **Hybrid tests** | `tests/test_book_store.py` | User and books are prepared through the API, checked in the UI, and the other way round (delete in UI → verify on the backend). The login form is exercised once; other tests get the session from cookies |
+| **Page Objects** | `pages/` | A page object holds locators and page scenarios; assertions live in the test and use `expect()`, so waiting is Playwright's auto-wait. Locators prefer roles, labels and placeholders |
+| **Test data** | `config/test_data.py` | Faker factories return fresh data per call; API users are created and deleted by the `api_user` fixture |
+| **Playwright features** | `tests/test_alerts_frames_windows.py`, `tests/test_elements_extended.py` | Dialogs (`page.once("dialog")` + `expect_event`), new tabs (`context.expect_page()`), nested `frame_locator()`, downloads and uploads, the real HTTP status of link clicks (`expect_response`) |
+| **Failure artifacts** | `conftest.py` | A failed UI test gets a screenshot and a Playwright trace attached to Allure (`npx playwright show-trace trace.zip`) and uploaded as a CI artifact |
+| **Cross-browser** | CI matrix | Chromium, Firefox, WebKit. Results are told apart in Allure by a `browser` parameter and parent suite |
+| **Tooling** | `pyproject.toml` | `ruff` (lint + format), `mypy --strict`, `pytest --strict-markers`, `pre-commit` |
+
+## Design decisions and known limits
+
+- **Tests run against a public site I do not control.** Outages, slow responses and content changes are possible.
+  Ad and analytics hosts are blocked at the network level (`context.route`) and the leftover containers are hidden by
+  an init script; both are there because ad frames intercept clicks on demoqa.
+- **Reruns exist only in CI** (`pytest-rerunfailures`, 2 retries) and every rerun is listed in the job Summary as
+  flaky instead of being hidden. Locally a flaky test simply fails.
+- **Own fixtures instead of `pytest-playwright`.** The fixtures in `conftest.py` are driven by environment variables
+  (convenient for Docker/CI) and attaches the trace and screenshot to Allure on failure. `pytest-playwright` would be
+  the default choice for a new project; here the custom fixtures are kept because of those two needs.
+- **Real delays are not hidden.** Dynamic Properties and Timer Alert depend on a 5-second delay of the page;
+  they wait with `expect(..., timeout=7000)` and are marked `slow`. There are no `sleep()`/`wait_for_timeout()` calls.
+- **Parallelism is modest** (`-n 2 --dist loadfile` in CI) to keep the load on the public site low.
+- **Not covered yet:** Interactions (drag-and-drop, sortable, resizable), most Widgets (Tabs, Tool Tips, Progress Bar,
+  Auto Complete, Select Menu), Broken Links/Images, the Book Store catalogue UI, visual and accessibility checks.
+  The Practice Form test covers the required fields, gender, email and address, not subjects, hobbies, upload or
+  the date of birth.
+- Faker data is random and the seed is not logged, so a failed run with generated data cannot be replayed exactly.
 
 ## Architecture
 
 ```mermaid
 graph TD
     subgraph src["Source"]
-        C[config/\nSettings · TestData]
-        API[api/\nBook Store client · pydantic schemas]
-        P[pages/\nPage Object Model]
-        U[utils/\nLogger · Helpers]
-        T[tests/\nTest Suites]
+        C["config/<br/>Settings, TestData"]
+        API["api/<br/>Book Store client, pydantic models"]
+        P["pages/<br/>Page Objects"]
+        T["tests/<br/>UI, API, hybrid"]
+        F["conftest.py<br/>fixtures, Allure hooks"]
     end
 
-    subgraph pipeline["CI/CD — GitHub Actions"]
-        L[Lint\nflake8 + black]
-        B[Docker Build\ncache GHA]
-        S[Smoke\nChromium]
-        R[Regression Matrix\nChromium · Firefox · WebKit]
-        A[Allure Deploy\nGitHub Pages]
+    subgraph ci["CI: GitHub Actions"]
+        L["lint<br/>ruff, mypy"]
+        A["api"]
+        U["ui matrix<br/>chromium, firefox, webkit"]
+        R["Allure report<br/>gh-pages"]
     end
 
-    C & P & U & API --> T
-    L --> B --> S --> R --> A
-    S --> A
+    C & API & P --> T
+    F --> T
+    L --> A & U --> R
 ```
-
-### Key design decisions
 
 | Decision | Why |
 | --- | --- |
-| **Sync Playwright API** | Deterministic execution flow, no `await` chains, easier stack traces |
-| **`BasePage` centralises all waits** | Test code describes *what*, never *how long to wait* |
-| **Faker for test data** | Unique data per run, no shared state between tests |
-| **Docker ENTRYPOINT + gosu** | Safe UID switch on volume mount — eliminates `PermissionError` in CI |
-| **`fail-fast: false` in matrix** | One browser failure doesn't hide results from the others |
-| **`--clean-alluredir` in pytest.ini** | Stale results from previous runs never pollute the current report |
+| Sync Playwright API | Simple control flow and readable stack traces; the suite does not need async |
+| Page Object holds locators, test holds `expect` | Auto-waiting assertions without snapshot getters such as `get_text()`; a page object cannot hide a missing wait |
+| `BasePage` is only `path` + `open()` | Wrappers around `click`/`fill` added nothing; `is_visible()` waited 15 s on every negative check |
+| API users created and deleted via fixture | Tests are independent and leave no data on the site |
+| `fail-fast: false` in the matrix | A failure in one browser does not hide the results of the others |
 
----
+## Reports
+
+| Where | What |
+| --- | --- |
+| Allure report on GitHub Pages | Built from `main` by the `deploy-allure-report` job: all browsers in one report, trend history, failure categories (site/network, contract violations, product defects, test defects). Published to the `gh-pages` branch |
+| CI Summary | Flaky tests (passed after a rerun) per job |
+| CI artifacts | JUnit XML, screenshots and traces of failed tests |
+| Locally | `allure serve reports/allure-results` (needs the Allure CLI) |
+
+In Allure use the **Suites** tab (the first level is the browser) or the `browser` tag to filter one engine.
 
 ## Test coverage
 
-| Section | Pages covered | Test cases | Highlights |
+| Section | Pages | UI tests | Notes |
 | --- | --- | --- | --- |
-| **Elements** | 8 / 8 | 25+ | Full CRUD on Web Tables, invalid email validation |
-| **Forms** | 1 / 1 | 5 | Required-field guard, gender radio, modal assertion |
-| **Alerts / Frame / Windows** | 5 / 5 | 16 | `dialog` API, `expect_page()`, nested `frame_locator()` |
-| **Widgets** | 3 / 9 | 15 | Accordion, Date Picker, Slider (parametrized) |
-| **Book Store API** | Account, BookStore | 16 | Schemas, error codes, auth, collection rules |
-| **Book Store API + UI** | Login, Profile | 3 | API-prepared session, cross-layer checks |
-
----
+| Elements | Text Box, Check Box, Radio Button, Web Tables, Buttons, Links, Upload and Download, Dynamic Properties | 34 | Exact result texts; real HTTP statuses on Links; Check Box through ARIA roles |
+| Forms | Practice Form | 6 | Required fields, three genders, validation state, result modal |
+| Alerts, Frame & Windows | Alerts, Browser Windows, Frames, Nested Frames, Modal Dialogs | 13 | `dialog` API, `expect_page()`, nested `frame_locator()` |
+| Widgets | Accordian, Date Picker, Slider | 13 | One-open-at-a-time accordion, date defaults, parametrized slider |
+| Home | Main page | 1 | Availability |
+| Book Store UI + API | Login, Profile | 3 | API-prepared session, cross-layer checks |
+| Book Store API | Account, BookStore | 16 | Schemas, error codes, auth, collection rules (no browser) |
 
 ## Tech stack
 
 | Tool | Role |
 | --- | --- |
-| **Python 3.11** | Language |
-| **Playwright 1.42** | Browser automation (sync API) |
-| **pytest 8** | Test runner — fixtures, markers, plugins |
-| **allure-pytest** | Rich HTML reports with step-level detail |
-| **Faker** | Isolated, randomised test data per test |
-| **pydantic** | API response schemas (contract checks) |
-| **pytest-rerunfailures** | CI-only reruns with flaky report |
-| **Docker + gosu** | Hermetic test environment |
-| **flake8 + black** | Static analysis and auto-formatting |
-| **pre-commit** | Local quality gate before every commit |
-| **GitHub Actions** | CI/CD: lint → build → smoke → regression → Allure Pages |
-
----
+| Python 3.11+ | Language |
+| Playwright 1.66 | Browser automation and API client |
+| pytest 9, pytest-xdist, pytest-rerunfailures | Runner, parallel run, CI-only retries |
+| allure-pytest | Reports with steps, labels, categories |
+| pydantic | API response schemas |
+| Faker | Test data |
+| ruff, mypy (strict), pre-commit | Lint, format, types, commit-time gate |
+| Docker (+ gosu) | Same environment on any machine; CI checks that the image builds |
+| GitHub Actions | Lint → API + browser matrix → report |
 
 ## Quick start
 
-### Docker (recommended)
-
 ```bash
-git clone git@github.com:yhtyyar/demoqa-playwright.git
+git clone https://github.com/yhtyyar/demoqa-playwright.git
 cd demoqa-playwright
-
-docker compose run --rm smoke             # P0 smoke tests
-docker compose run --rm regression        # full regression, Chromium
-docker compose run --rm tests-firefox     # Firefox only
-docker compose run --rm tests-webkit      # WebKit only
-```
-
-Reports are written to `reports/` on the host.
-
-### Local setup
-
-```bash
-python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-playwright install
+python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt                    # runtime + ruff, mypy, pre-commit
+playwright install chromium                            # firefox, webkit if needed
 cp .env.example .env
 ```
 
 ```bash
-pytest -m smoke                           # smoke suite
-pytest -m api                             # API only, no browser
-pytest                                    # full suite
-BROWSER=firefox pytest -m regression     # specific engine
-pytest -m smoke && allure serve reports/allure-results  # with live report
+pytest -m smoke                                  # critical path
+pytest -m api                                    # API only, no browser
+pytest -m "not api" -n 2 --dist loadfile         # all UI tests, 2 workers
+BROWSER=firefox pytest -m "not api"              # another engine
+HEADLESS=false pytest -m smoke                   # watch it run
 ```
 
-### Pre-commit hooks
+Docker (the image is pinned to the Playwright version from `requirements.txt`):
 
 ```bash
-pre-commit install           # register hooks once
-pre-commit run --all-files   # run manually at any time
+docker compose run --rm smoke              # smoke on Chromium
+docker compose run --rm api                # API tests
+docker compose run --rm tests-firefox      # full UI on Firefox
 ```
 
----
+Results land in `reports/` on the host. Quality gate: `ruff check . && ruff format --check . && mypy`
+(also run by `pre-commit` and CI).
 
 ## Project structure
 
 ```text
 demoqa-playwright/
-├── .github/workflows/tests.yml        # CI: lint → build → smoke → regression → allure deploy
-├── api/
-│   ├── bookstore_client.py            # Book Store API client (APIRequestContext)
-│   └── models.py                      # pydantic response schemas
-├── config/
-│   ├── settings.py                    # ENV-driven config (BASE_URL, BROWSER, TIMEOUT)
-│   └── test_data.py                   # Faker-generated test data
-├── pages/                             # Page Object Model
-│   ├── base_page.py                   # All wait/action/assertion primitives
-│   ├── main_page.py
-│   ├── elements/                      # Text Box, Check Box, Radio, Buttons, Web Tables,
-│   │   └── ...                        #   Links, Upload/Download, Dynamic Properties
-│   ├── alerts_frame_windows/          # Alerts, Browser Windows, Frames, Modal Dialogs
-│   ├── widgets/                       # Accordion, Date Picker, Slider
-│   └── book_store/                    # Profile
+├── .github/workflows/tests.yml    # lint → api + ui matrix → report; Allure → gh-pages
+├── api/                           # Book Store client and pydantic models
+├── config/                        # Settings (env), TestData (Faker factories)
+├── pages/                         # Page Objects: elements, forms, alerts_frame_windows, widgets, book_store
 ├── tests/
-│   ├── api/test_bookstore_api.py      # API — contract, status codes, error codes
-│   ├── test_book_store.py             # API + UI hybrid scenarios
-│   ├── test_smoke.py                  # P0 — critical path
-│   ├── test_elements.py               # P1 — Elements section (full CRUD)
-│   ├── test_elements_extended.py      # P1 — Links API, Upload/Download, Dynamic Properties
-│   ├── test_alerts_frames_windows.py  # P1 — dialog/iframe/new-tab/modal
-│   ├── test_widgets.py                # P2 — Accordion, Date Picker, Slider
-│   └── test_forms.py                  # P1 — Practice Form
-├── utils/
-│   ├── helpers.py
-│   └── logger.py
-├── conftest.py                        # Fixtures: browser → context → page, API client, failure artifacts
-├── pytest.ini                         # Markers + alluredir
-├── pyproject.toml                     # black config (line-length = 120)
-├── setup.cfg                          # flake8 config
-├── .pre-commit-config.yaml            # black + flake8 + trailing-whitespace
-├── Dockerfile                         # mcr.microsoft.com/playwright/python + gosu
-├── docker-compose.yml                 # smoke / regression / per-browser services
-└── entrypoint.sh                      # UID fix + gosu exec
+│   ├── api/                       # Book Store API
+│   ├── test_book_store.py         # API + UI scenarios
+│   ├── test_elements*.py          # Elements
+│   ├── test_forms.py              # Practice Form
+│   ├── test_alerts_frames_windows.py
+│   ├── test_widgets.py
+│   └── test_smoke.py              # site availability
+├── utils/logger.py
+├── conftest.py                    # browser/context/page, API client, Allure hooks
+├── pyproject.toml                 # ruff, mypy, pytest
+├── requirements.txt               # runtime (also installed in the Docker image)
+├── requirements-dev.txt           # + ruff, mypy, pre-commit
+├── Dockerfile, docker-compose.yml, entrypoint.sh
+└── docs/                          # style guide, contributing, test plan, test cases
 ```
 
----
+## CI
 
-## CI/CD triggers
-
-| Event | Pipeline |
+| Event | What runs |
 | --- | --- |
-| **Push** `main` / `develop` | Lint → Build → Smoke + API (+ UI Regression matrix and Allure Deploy on `main`) |
-| **Pull Request** → `main` | Lint → Build → Smoke + API → JUnit comment |
-| **Manual dispatch** | Full pipeline + 3-browser Regression, selectable test marker |
-
----
+| Pull request → `main` | lint, Docker image build, API tests, smoke on Chromium |
+| Push to `main` | lint, Docker image build, API tests, all UI tests on Chromium, Firefox and WebKit, Allure publish |
+| Manual dispatch | The same as push; the `marker` input sets the `pytest -m` expression for UI tests |
 
 ## Docs
 
-- [Style Guide](docs/STYLE_GUIDE.md)
-- [Contributing](docs/CONTRIBUTING.md)
-- [Test Plan](docs/test_plan.md)
-- [Test Cases](docs/test_cases.md)
-- [Bug Report Template](docs/bug_report_template.md)
-
----
+- [Style guide](docs/STYLE_GUIDE.md) · [Contributing](docs/CONTRIBUTING.md)
+- [Test plan](docs/test_plan.md) · [Test cases](docs/test_cases.md) · [Bug report template](docs/bug_report_template.md)
 
 ## Author
 
-**Ykhtyar Kadyrov** — QA Automation Engineer  
-[GitHub](https://github.com/yhtyyar) · [Email](mailto:kadyrow1506@gmail.com)
+**Yhtyyar Kadyrov** — QA Automation Engineer · [GitHub](https://github.com/yhtyyar) · [Email](mailto:kadyrow1506@gmail.com)
