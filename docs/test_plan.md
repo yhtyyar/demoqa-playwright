@@ -8,11 +8,16 @@ Build an automated testing framework for <https://demoqa.com/> with Playwright +
 
 ### 1.2 Scope
 
-- **Elements:** Text Box, Check Box, Radio Button, Web Tables, Buttons, Links, Upload and Download, Dynamic Properties
-- **Forms:** Practice Form
+- **Elements:** Text Box, Check Box, Radio Button, Web Tables, Buttons, Links, Broken Links - Images, Upload and Download, Dynamic Properties
+- **Forms:** Practice Form (all fields, negative validation)
 - **Alerts, Frame & Windows:** Alerts, Browser Windows, Frames, Nested Frames, Modal Dialogs
-- **Widgets:** Accordian, Date Picker, Slider
-- **Book Store:** API contract tests (pydantic) and hybrid API + UI scenarios
+- **Widgets:** Accordian, Auto Complete, Date Picker, Menu, Progress Bar, Slider, Tabs, Tool Tips
+- **Interactions:** Droppable, Sortable
+- **Network:** the real Book Store catalogue request and mocked responses (empty, 500)
+- **Book Store:** API contract tests (pydantic) including user-book changes, `/Authorized` and access to other users' data; hybrid API + UI scenarios; catalogue UI, login and logout
+- **Not automated:** Resizable, Selectable, Select Menu
+
+Known demoqa defects found while automating are kept as strict `xfail` tests with the observed behaviour in the reason.
 
 ### 1.3 Out of scope
 

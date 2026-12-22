@@ -27,7 +27,7 @@ published from `main` (see [Reports](#reports)).
 | **Hybrid tests** | `tests/test_book_store.py` | User and books are prepared through the API, checked in the UI, and the other way round (delete in UI → verify on the backend). The login form is exercised once; other tests get the session from cookies |
 | **Page Objects** | `pages/` | A page object holds locators and page scenarios; assertions live in the test and use `expect()`, so waiting is Playwright's auto-wait. Locators prefer roles, labels and placeholders |
 | **Test data** | `config/test_data.py` | Faker factories return fresh data per call; API users are created and deleted by the `api_user` fixture |
-| **Playwright features** | `tests/test_alerts_frames_windows.py`, `tests/test_elements_extended.py` | Dialogs (`page.once("dialog")` + `expect_event`), new tabs (`context.expect_page()`), nested `frame_locator()`, downloads and uploads, the real HTTP status of link clicks (`expect_response`) |
+| **Playwright features** | `tests/test_alerts_frames_windows.py`, `tests/test_elements_extended.py`, `tests/test_network.py`, `tests/test_interactions.py` | Dialogs (`page.once("dialog")` + `expect_event`), new tabs (`context.expect_page()`), nested `frame_locator()`, downloads and uploads, the real HTTP status of link clicks and the catalogue request (`expect_response`), mocked responses (`page.route`), native drag-and-drop (`drag_to`), hover widgets |
 | **Failure artifacts** | `conftest.py` | A failed UI test gets a screenshot and a Playwright trace attached to Allure (`npx playwright show-trace trace.zip`) and uploaded as a CI artifact |
 | **Cross-browser** | CI matrix | Chromium, Firefox, WebKit. Results are told apart in Allure by a `browser` parameter and parent suite |
 | **Tooling** | `pyproject.toml` | `ruff` (lint + format), `mypy --strict`, `pytest --strict-markers`, `pre-commit` |
@@ -45,10 +45,14 @@ published from `main` (see [Reports](#reports)).
 - **Real delays are not hidden.** Dynamic Properties and Timer Alert depend on a 5-second delay of the page;
   they wait with `expect(..., timeout=7000)` and are marked `slow`. There are no `sleep()`/`wait_for_timeout()` calls.
 - **Parallelism is modest** (`-n 2 --dist loadfile` in CI) to keep the load on the public site low.
-- **Not covered yet:** Interactions (drag-and-drop, sortable, resizable), most Widgets (Tabs, Tool Tips, Progress Bar,
-  Auto Complete, Select Menu), Broken Links/Images, the Book Store catalogue UI, visual and accessibility checks.
-  The Practice Form test covers the required fields, gender, email and address, not subjects, hobbies, upload or
-  the date of birth.
+- **Known demoqa defects are `xfail(strict=True)`, not hidden.** Each carries the observed behaviour in its `reason`
+  (the Book Store page goes blank when `GET /Books` fails with 500; the "valid" image on Broken Links is served as
+  HTML). A strict xfail turns into a failure the day the site is fixed, which is the signal to drop the marker.
+- **Pages that depend on pointer position wait for the `load` event.** The header image of demoqa loads late and
+  shifts the content, so drag-and-drop and hover tests would otherwise act on stale coordinates.
+- **Not covered yet:** Resizable, Selectable, Select Menu, calendar clicks on the Date Picker page, visual and
+  accessibility checks. The Broken Links test of the broken URL depends on an external service
+  (the-internet.herokuapp.com).
 - Faker data is random and the seed is not logged, so a failed run with generated data cannot be replayed exactly.
 
 ## Architecture
@@ -96,15 +100,17 @@ In Allure use the **Suites** tab (the first level is the browser) or the `browse
 
 ## Test coverage
 
-| Section | Pages | UI tests | Notes |
-| --- | --- | --- | --- |
-| Elements | Text Box, Check Box, Radio Button, Web Tables, Buttons, Links, Upload and Download, Dynamic Properties | 34 | Exact result texts; real HTTP statuses on Links; Check Box through ARIA roles |
-| Forms | Practice Form | 6 | Required fields, three genders, validation state, result modal |
-| Alerts, Frame & Windows | Alerts, Browser Windows, Frames, Nested Frames, Modal Dialogs | 13 | `dialog` API, `expect_page()`, nested `frame_locator()` |
-| Widgets | Accordian, Date Picker, Slider | 13 | One-open-at-a-time accordion, date defaults, parametrized slider |
-| Home | Main page | 1 | Availability |
-| Book Store UI + API | Login, Profile | 3 | API-prepared session, cross-layer checks |
-| Book Store API | Account, BookStore | 16 | Schemas, error codes, auth, collection rules (no browser) |
+| Section | Pages | Notes |
+| --- | --- | --- |
+| Elements | Text Box, Check Box, Radio Button, Web Tables, Buttons, Links, Broken Links - Images, Upload and Download, Dynamic Properties | Exact result texts; real HTTP statuses on Links; link and image targets checked through the request context; Check Box through ARIA roles |
+| Forms | Practice Form | Every field (calendar date of birth, subjects autocomplete, hobbies, picture, state and city) checked in the result modal; required fields, invalid mobile and email, input length limit |
+| Alerts, Frame & Windows | Alerts, Browser Windows, Frames, Nested Frames, Modal Dialogs | `dialog` API, `expect_page()`, nested `frame_locator()` |
+| Widgets | Accordian, Auto Complete, Date Picker, Menu, Progress Bar, Slider, Tabs, Tool Tips | One-open-at-a-time accordion, hover menus and tooltips, the bar filled to 100% and reset, chips of the multi-value input |
+| Interactions | Droppable, Sortable | jQuery UI drop targets (simple, accept, greedy / not greedy, revert) and react-dnd lists and grid |
+| Network | Book Store catalogue | The real catalogue request matched with the table, mocked empty and 500 responses |
+| Home | Main page | Availability |
+| Book Store UI + API | Login, Profile, Catalogue | API-prepared session, cross-layer checks, rejected logins, logout, search, book card against the API |
+| Book Store API | Account, BookStore | Schemas, error codes, `/Authorized`, adding, replacing and deleting books, 401 for every access to another user's data (no browser) |
 
 ## Tech stack
 
@@ -157,12 +163,15 @@ demoqa-playwright/
 ├── .github/workflows/tests.yml    # lint → api + ui matrix → report; Allure → gh-pages
 ├── api/                           # Book Store client and pydantic models
 ├── config/                        # Settings (env), TestData (Faker factories)
-├── pages/                         # Page Objects: elements, forms, alerts_frame_windows, widgets, book_store
+├── pages/                         # Page Objects: elements, forms, alerts_frame_windows, widgets, interactions, book_store
 ├── tests/
 │   ├── api/                       # Book Store API
-│   ├── test_book_store.py         # API + UI scenarios
+│   ├── test_book_store.py         # API + UI scenarios, login and logout
+│   ├── test_catalog.py            # catalogue UI against the API
+│   ├── test_network.py            # real and mocked catalogue requests
 │   ├── test_elements*.py          # Elements
 │   ├── test_forms.py              # Practice Form
+│   ├── test_interactions.py       # Droppable, Sortable
 │   ├── test_alerts_frames_windows.py
 │   ├── test_widgets.py
 │   └── test_smoke.py              # site availability
