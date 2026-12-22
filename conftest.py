@@ -1,12 +1,16 @@
 """Глобальные фикстуры pytest."""
 
 import json
+import platform
 import re
+from collections.abc import Iterator
+from importlib.metadata import version
 from pathlib import Path
+from typing import Any
 
 import allure
 import pytest
-from playwright.sync_api import Browser, BrowserContext, Page, Playwright, sync_playwright
+from playwright.sync_api import Browser, BrowserContext, Page, Playwright, expect, sync_playwright
 
 from api.bookstore_client import BookStoreClient
 from config.settings import Settings
@@ -20,67 +24,58 @@ AD_HOSTS = re.compile(
     r"|google-analytics\.com|adtrafficquality\.google|adplus\.[a-z]+|amazon-adsystem\.com)/"
 )
 
+# Контейнеры рекламы и футер остаются в вёрстке даже при заблокированной сети и мешают кликам.
+HIDE_PAGE_NOISE = """
+document.addEventListener("DOMContentLoaded", () => {
+    const style = document.createElement("style");
+    style.textContent = "#fixedban, .fixedban, #adplus-anchor, footer { display: none !important; }";
+    document.head.append(style);
+});
+"""
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    Settings.validate()
+    Settings.SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
+    expect.set_options(timeout=Settings.EXPECT_TIMEOUT)
+
 
 @pytest.fixture(scope="session")
-def pw() -> Playwright:
+def pw() -> Iterator[Playwright]:
     """Один экземпляр Playwright на сессию: общий для браузера и API-клиента."""
     with sync_playwright() as p:
         yield p
 
 
 @pytest.fixture(scope="session")
-def browser(pw: Playwright):
-    """Создать экземпляр браузера на всю тестовую сессию.
+def browser(pw: Playwright) -> Iterator[Browser]:
+    """Браузер на всю сессию. Движок задаёт BROWSER (chromium | firefox | webkit),
+    BROWSER_CHANNEL (chrome, msedge) запускает установленный в системе браузер.
 
-    Поддерживаемые движки (BROWSER):
-        - chromium — Blink (Google Chrome, Яндекс Браузер, Edge)
-        - firefox  — Gecko (Mozilla Firefox)
-        - webkit   — WebKit (Safari)
-
-    Дополнительно (BROWSER_CHANNEL):
-        - chrome, msedge — запуск реального браузера вместо встроенного
+    Свои фикстуры вместо pytest-playwright нужны ради env-конфигурации для Docker/CI
+    и вложений Allure при падении (трейс, скриншот).
     """
-    browser_args = {
-        "headless": Settings.HEADLESS,
-        "slow_mo": 100 if not Settings.HEADLESS else 0,
-    }
-
-    if Settings.BROWSER_CHANNEL:
-        browser_args["channel"] = Settings.BROWSER_CHANNEL
-
-    if Settings.BROWSER == "firefox":
-        browser_type = pw.firefox
-    elif Settings.BROWSER == "webkit":
-        browser_type = pw.webkit
-    else:
-        browser_type = pw.chromium
-
-    logger.info(
-        "Запуск браузера: engine=%s, channel=%s, headless=%s",
-        Settings.BROWSER,
-        Settings.BROWSER_CHANNEL or "default",
-        Settings.HEADLESS,
+    logger.info("Запуск браузера: %s, channel=%s", Settings.BROWSER, Settings.BROWSER_CHANNEL or "default")
+    launched = getattr(pw, Settings.BROWSER).launch(
+        headless=Settings.HEADLESS,
+        slow_mo=0 if Settings.HEADLESS else 100,
+        channel=Settings.BROWSER_CHANNEL or None,
     )
-
-    browser = browser_type.launch(**browser_args)
-    yield browser
-    browser.close()
+    yield launched
+    launched.close()
 
 
 @pytest.fixture
-def context(browser: Browser, request: pytest.FixtureRequest):
-    """Контекст браузера на тест: реклама блокируется, трейс пишется и
-    прикладывается к Allure только при падении."""
-    context = browser.new_context(
-        viewport={"width": 1920, "height": 1080},
-        ignore_https_errors=True,
-    )
+def context(browser: Browser, request: pytest.FixtureRequest) -> Iterator[BrowserContext]:
+    """Контекст на тест: реклама блокируется, трейс прикладывается к Allure только при падении."""
+    context = browser.new_context(viewport={"width": 1920, "height": 1080})
     context.route(AD_HOSTS, lambda route: route.abort())
+    context.add_init_script(HIDE_PAGE_NOISE)
     context.tracing.start(screenshots=True, snapshots=True)
     yield context
 
     if _failed(request.node):
-        trace_path = Settings.REPORTS_DIR / "traces" / f"{request.node.name}.zip"
+        trace_path = Settings.REPORTS_DIR / "traces" / f"{_safe_name(request.node.name)}.zip"
         trace_path.parent.mkdir(parents=True, exist_ok=True)
         context.tracing.stop(path=trace_path)
         allure.attach.file(str(trace_path), name="trace (npx playwright show-trace)", extension="zip")
@@ -90,8 +85,8 @@ def context(browser: Browser, request: pytest.FixtureRequest):
 
 
 @pytest.fixture
-def page(context: BrowserContext, request: pytest.FixtureRequest) -> Page:
-    """Создать новую страницу для каждого теста."""
+def page(context: BrowserContext, request: pytest.FixtureRequest) -> Iterator[Page]:
+    """Новая страница для каждого теста; скриншот при падении."""
     page = context.new_page()
     page.set_default_timeout(Settings.TIMEOUT)
     page.set_default_navigation_timeout(Settings.PAGE_LOAD_TIMEOUT)
@@ -99,18 +94,28 @@ def page(context: BrowserContext, request: pytest.FixtureRequest) -> Page:
 
     if Settings.SCREENSHOT_ON_FAIL and _failed(request.node):
         try:
-            png = page.screenshot(path=str(Settings.SCREENSHOTS_DIR / f"{request.node.name}.png"))
+            png = page.screenshot(path=str(Settings.SCREENSHOTS_DIR / f"{_safe_name(request.node.name)}.png"))
             allure.attach(png, name="screenshot on failure", attachment_type=allure.attachment_type.PNG)
-        except Exception as exc:  # страница могла уже упасть вместе с браузером
+        except Exception as exc:  # страница могла упасть вместе с браузером
             logger.warning("Скриншот при падении не снят: %s", exc)
     page.close()
+
+
+@pytest.fixture(autouse=True)
+def _allure_browser(request: pytest.FixtureRequest) -> None:
+    """Пометить UI-тест браузером: без этого результаты трёх движков имеют одинаковый
+    historyId и в общем отчёте Allure схлопываются в один."""
+    if "browser" in request.fixturenames:
+        allure.dynamic.parameter("browser", Settings.BROWSER)
+        allure.dynamic.parent_suite(Settings.BROWSER)
+        allure.dynamic.tag(Settings.BROWSER)
 
 
 # --- API ---
 
 
 @pytest.fixture(scope="session")
-def bookstore(pw: Playwright) -> BookStoreClient:
+def bookstore(pw: Playwright) -> Iterator[BookStoreClient]:
     """Клиент Book Store API. Браузер для API-тестов не запускается."""
     request = pw.request.new_context(base_url=Settings.BASE_URL, timeout=Settings.TIMEOUT)
     yield BookStoreClient(request)
@@ -118,7 +123,7 @@ def bookstore(pw: Playwright) -> BookStoreClient:
 
 
 @pytest.fixture
-def api_user(bookstore: BookStoreClient) -> dict:
+def api_user(bookstore: BookStoreClient) -> Iterator[dict[str, Any]]:
     """Пользователь, созданный через API, с токеном. Удаляется после теста."""
     creds = TestData.bookstore_credentials()
     with allure.step("Precondition: пользователь создан через API"):
@@ -130,9 +135,12 @@ def api_user(bookstore: BookStoreClient) -> dict:
     yield user
 
     with allure.step("Cleanup: пользователь удалён через API"):
-        # Свежий токен: UI-логин в тесте выдаёт новый и делает старый недействительным
-        token = bookstore.generate_token(user["username"], user["password"]).json()["token"]
-        resp = bookstore.delete_user(user["user_id"], token)
+        # Свежий токен: UI-логин в тесте выдаёт новый и делает старый недействительным.
+        fresh = bookstore.generate_token(user["username"], user["password"]).json().get("token")
+        if not fresh:
+            logger.warning("Пользователь %s не удалён: токен не выдан", user["username"])
+            return
+        resp = bookstore.delete_user(user["user_id"], fresh)
         if resp.status != 204:
             logger.warning("Пользователь %s не удалён: %s %s", user["username"], resp.status, resp.text())
 
@@ -145,29 +153,35 @@ def _failed(node: pytest.Item) -> bool:
     return bool(rep and rep.failed)
 
 
+def _safe_name(name: str) -> str:
+    """Имя теста с параметрами (`test[min]`) пригодно как имя файла."""
+    return re.sub(r"[^\w.-]+", "_", name)
+
+
 @pytest.hookimpl(hookwrapper=True)
-def pytest_runtest_makereport(item, call):
+def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) -> Iterator[None]:
     """Сохранить результат фазы теста в item.rep_<phase> для фикстур."""
     outcome = yield
-    report = outcome.get_result()
+    report = outcome.get_result()  # type: ignore[attr-defined]
     setattr(item, f"rep_{report.when}", report)
 
 
 def pytest_sessionfinish(session: pytest.Session) -> None:
-    """Окружение и категории падений для Allure."""
+    """Окружение и категории падений для Allure (один раз, не в воркерах xdist)."""
     alluredir = session.config.getoption("allure_report_dir", None)
-    if not alluredir:
+    if not alluredir or hasattr(session.config, "workerinput"):
         return
     out = Path(alluredir)
     out.mkdir(parents=True, exist_ok=True)
     (out / "environment.properties").write_text(
-        f"Browser={Settings.BROWSER}\nBase.URL={Settings.BASE_URL}\nHeadless={Settings.HEADLESS}\n",
+        f"Browser={Settings.BROWSER}\nBase.URL={Settings.BASE_URL}\nHeadless={Settings.HEADLESS}\n"
+        f"Playwright={version('playwright')}\nPython={platform.python_version()}\nOS={platform.system()}\n",
         encoding="utf-8",
     )
     categories = [
         {
             "name": "Site unavailable / network",
-            "messageRegex": r"(?s).*(net::ERR_|ECONNRESET|ETIMEDOUT|Timeout \d+ms exceeded|\b50[234]\b).*",
+            "messageRegex": r"(?s).*(net::ERR_|ECONNRESET|ETIMEDOUT|Page\.goto: Timeout|\b50[234]\b).*",
             "matchedStatuses": ["broken", "failed"],
         },
         {

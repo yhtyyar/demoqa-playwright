@@ -15,7 +15,7 @@ class BookStoreClient:
         self.request = request
 
     @staticmethod
-    def _auth(token: str | None) -> dict:
+    def _auth(token: str | None) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"} if token else {}
 
     # --- Account ---

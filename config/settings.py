@@ -1,4 +1,4 @@
-"""Глобальные настройки проекта."""
+"""Глобальные настройки проекта (из переменных окружения и .env)."""
 
 import os
 from pathlib import Path
@@ -7,12 +7,14 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+BROWSERS = ("chromium", "firefox", "webkit")
+
 
 class Settings:
-    """Настройки тестового окружения."""
+    """Настройки тестового окружения. Значения читаются один раз при импорте."""
 
-    BASE_URL: str = os.getenv("BASE_URL", "https://demoqa.com")
-    BROWSER: str = os.getenv("BROWSER", "chromium")
+    BASE_URL: str = os.getenv("BASE_URL", "https://demoqa.com").rstrip("/")
+    BROWSER: str = os.getenv("BROWSER", "chromium").lower()
     BROWSER_CHANNEL: str = os.getenv("BROWSER_CHANNEL", "")
     HEADLESS: bool = os.getenv("HEADLESS", "true").lower() == "true"
     TIMEOUT: int = int(os.getenv("TIMEOUT", "30000"))
@@ -23,18 +25,12 @@ class Settings:
     REPORTS_DIR: Path = ROOT_DIR / "reports"
     SCREENSHOTS_DIR: Path = REPORTS_DIR / "screenshots"
 
-    # Таймауты (увеличены для Firefox/WebKit в CI)
+    # Таймауты, мс (с запасом для Firefox/WebKit в CI)
     PAGE_LOAD_TIMEOUT: int = 60000
-    EXPECT_TIMEOUT: int = 15000
-    ACTION_TIMEOUT: int = 10000
+    EXPECT_TIMEOUT: int = 10000
 
     @classmethod
-    def create_directories(cls) -> None:
-        """Создать необходимые директории для отчётов и скриншотов."""
-        cls.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-        cls.SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
-        (cls.REPORTS_DIR / "html").mkdir(parents=True, exist_ok=True)
-        (cls.REPORTS_DIR / "xml").mkdir(parents=True, exist_ok=True)
-
-
-Settings.create_directories()
+    def validate(cls) -> None:
+        """Остановить запуск на неверной конфигурации, а не молча подменять её."""
+        if cls.BROWSER not in BROWSERS:
+            raise ValueError(f"BROWSER={cls.BROWSER!r}: допустимо одно из {BROWSERS}")

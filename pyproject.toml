@@ -15,7 +15,13 @@ known-first-party = ["api", "config", "pages", "utils"]
 python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["api", "config", "pages", "utils"]
+files = ["api", "config", "pages", "utils", "tests", "conftest.py"]
+
+# allure-pytest не типизирован: декораторы и dynamic-API помечены как untyped
+[[tool.mypy.overrides]]
+module = ["tests.*", "conftest", "pages.book_store.*", "api.*"]
+disallow_untyped_calls = false
+disallow_untyped_decorators = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

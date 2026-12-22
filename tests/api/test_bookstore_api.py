@@ -1,7 +1,10 @@
 """API-тесты demoqa Book Store: контракт (pydantic), статусы, коды ошибок."""
 
+from typing import Any
+
 import allure
 import pytest
+from playwright.sync_api import APIResponse
 
 from api.bookstore_client import BookStoreClient
 from api.models import ApiError, Book, BookList, CreatedUser, Token, UserProfile
@@ -17,7 +20,7 @@ def catalog(bookstore: BookStoreClient) -> BookList:
     return BookList.model_validate(resp.json())
 
 
-def assert_error(resp, status: int, code: str) -> ApiError:
+def assert_error(resp: APIResponse, status: int, code: str) -> ApiError:
     assert resp.status == status, f"Ожидался HTTP {status}, получен {resp.status}: {resp.text()}"
     error = ApiError.model_validate(resp.json())
     assert error.code == code, f"Ожидался код ошибки {code}, получен {error.code}: {error.message}"
@@ -45,7 +48,7 @@ class TestCatalog:
 @allure.story("Аккаунт")
 class TestAccount:
     @pytest.mark.smoke
-    def test_created_user_has_empty_profile(self, bookstore: BookStoreClient, api_user: dict) -> None:
+    def test_created_user_has_empty_profile(self, bookstore: BookStoreClient, api_user: dict[str, Any]) -> None:
         resp = bookstore.get_user(api_user["user_id"], api_user["token"])
         assert resp.status == 200, f"GET /User: {resp.status} {resp.text()}"
         profile = UserProfile.model_validate(resp.json())
@@ -75,23 +78,25 @@ class TestAccount:
     def test_empty_credentials_are_rejected(self, bookstore: BookStoreClient) -> None:
         assert_error(bookstore.create_user("", ""), 400, "1200")
 
-    def test_duplicate_user_is_rejected(self, bookstore: BookStoreClient, api_user: dict) -> None:
+    def test_duplicate_user_is_rejected(self, bookstore: BookStoreClient, api_user: dict[str, Any]) -> None:
         assert_error(bookstore.create_user(api_user["username"], api_user["password"]), 406, "1204")
 
-    def test_token_not_issued_for_wrong_password(self, bookstore: BookStoreClient, api_user: dict) -> None:
+    def test_token_not_issued_for_wrong_password(self, bookstore: BookStoreClient, api_user: dict[str, Any]) -> None:
         resp = bookstore.generate_token(api_user["username"], "Wr0ng!pass")
         assert resp.status == 200, f"GenerateToken: {resp.status} {resp.text()}"
         token = Token.model_validate(resp.json())
         assert token.status == "Failed", f"Токен выдан по неверному паролю: {token}"
         assert token.token is None, f"Токен выдан по неверному паролю: {token}"
 
-    def test_profile_requires_token(self, bookstore: BookStoreClient, api_user: dict) -> None:
+    def test_profile_requires_token(self, bookstore: BookStoreClient, api_user: dict[str, Any]) -> None:
         assert_error(bookstore.get_user(api_user["user_id"], token=None), 401, "1200")
 
 
 @allure.story("Коллекция пользователя")
 class TestCollection:
-    def test_added_book_appears_in_profile(self, bookstore: BookStoreClient, api_user: dict, catalog: BookList) -> None:
+    def test_added_book_appears_in_profile(
+        self, bookstore: BookStoreClient, api_user: dict[str, Any], catalog: BookList
+    ) -> None:
         isbn = catalog.books[0].isbn
         resp = bookstore.add_books(api_user["user_id"], api_user["token"], [isbn])
         assert resp.status == 201, f"POST /Books: {resp.status} {resp.text()}"
@@ -100,7 +105,7 @@ class TestCollection:
         assert [b.isbn for b in profile.books] == [isbn], f"Коллекция после добавления: {profile.books}"
 
     def test_same_book_cannot_be_added_twice(
-        self, bookstore: BookStoreClient, api_user: dict, catalog: BookList
+        self, bookstore: BookStoreClient, api_user: dict[str, Any], catalog: BookList
     ) -> None:
         isbn = catalog.books[0].isbn
         first = bookstore.add_books(api_user["user_id"], api_user["token"], [isbn])

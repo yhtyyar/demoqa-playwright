@@ -5,6 +5,7 @@
 """
 
 import uuid
+from typing import Any, ClassVar
 
 from faker import Faker
 
@@ -15,7 +16,7 @@ class TestData:
     """Фабрики тестовых данных."""
 
     @staticmethod
-    def textbox() -> dict:
+    def textbox() -> dict[str, Any]:
         return {
             "full_name": fake.name(),
             "email": fake.email(),
@@ -24,7 +25,7 @@ class TestData:
         }
 
     @staticmethod
-    def webtable_record() -> dict:
+    def webtable_record() -> dict[str, Any]:
         return {
             "first_name": fake.first_name(),
             "last_name": fake.last_name(),
@@ -35,7 +36,7 @@ class TestData:
         }
 
     @staticmethod
-    def practice_form() -> dict:
+    def practice_form() -> dict[str, Any]:
         return {
             "first_name": fake.first_name(),
             "last_name": fake.last_name(),
@@ -49,7 +50,7 @@ class TestData:
         }
 
     @staticmethod
-    def bookstore_credentials() -> dict:
+    def bookstore_credentials() -> dict[str, Any]:
         """Уникальный логин и пароль, проходящий политику demoqa
         (≥ 8 символов, верхний и нижний регистр, цифра, спецсимвол)."""
         return {
@@ -63,13 +64,16 @@ class TestData:
             + fake.lexify("????????"),
         }
 
-    # Ожидаемые сообщения
-    EXPECTED_MESSAGES: dict = {
-        "textbox": "Name, Email, Current Address, Permanent Address",
-        "radio_yes": "Yes",
-        "radio_impressive": "Impressive",
-        "radio_no": "No",
+    # Тексты, которые показывает сайт: сверяем с точным значением, а не «непусто».
+    EXPECTED_MESSAGES: ClassVar[dict[str, str]] = {
         "button_click": "You have done a dynamic click",
         "button_double_click": "You have done a double click",
         "button_right_click": "You have done a right click",
+        "alert": "You clicked a button",
+        "timer_alert": "This alert appeared after 5 seconds",
+        "confirm": "Do you confirm action?",
+        "confirm_ok": "You selected Ok",
+        "confirm_cancel": "You selected Cancel",
+        "prompt": "Please enter your name",
+        "sample_page": "This is a sample page",
     }
