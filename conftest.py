@@ -41,6 +41,14 @@ def pytest_configure(config: pytest.Config) -> None:
     expect.set_options(timeout=Settings.EXPECT_TIMEOUT)
 
 
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Smoke tests are the critical path: show them as `critical` in Allure unless a test sets its own severity."""
+    for item in items:
+        has_severity = any(m.kwargs.get("label_type") == "severity" for m in item.iter_markers("allure_label"))
+        if item.get_closest_marker("smoke") and not has_severity:
+            item.add_marker(pytest.mark.allure_label("critical", label_type="severity"))
+
+
 @pytest.fixture(scope="session")
 def pw() -> Iterator[Playwright]:
     """One Playwright instance per session, shared by the browser and the API client."""
