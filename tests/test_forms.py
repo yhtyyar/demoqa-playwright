@@ -1,152 +1,62 @@
-"""Тесты для секции Forms."""
+"""Тесты раздела Forms: Practice Form."""
 
+import re
+
+import allure
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
-from config.settings import Settings
 from config.test_data import TestData
+from pages.forms.practice_form_page import PracticeFormPage
+
+pytestmark = [allure.feature("Forms"), allure.story("Practice Form")]
 
 
 class TestPracticeForm:
-    """Тесты для страницы Practice Form."""
+    @pytest.mark.smoke
+    def test_submit_shows_entered_data(self, page: Page) -> None:
+        """Обязательные поля плюс email и адрес: все значения попадают в окно результата."""
+        form = PracticeFormPage(page).open()
+        data = TestData.practice_form()
+
+        form.fill_required(data["first_name"], data["last_name"], "Male", data["mobile"])
+        form.email.fill(data["email"])
+        form.address.fill(data["address"])
+        form.submit()
+
+        expect(form.result_modal).to_be_visible()
+        expect(form.result_value("Student Name")).to_have_text(f"{data['first_name']} {data['last_name']}")
+        expect(form.result_value("Student Email")).to_have_text(data["email"])
+        expect(form.result_value("Gender")).to_have_text("Male")
+        expect(form.result_value("Mobile")).to_have_text(data["mobile"])
+        expect(form.result_value("Address")).to_have_text(data["address"])
 
     @pytest.mark.regression
-    def test_submit_practice_form(self, page: Page) -> None:
-        """Заполнение и отправка формы Practice Form."""
-        # Arrange
+    @pytest.mark.parametrize("gender", ["Male", "Female", "Other"])
+    def test_selected_gender_is_shown(self, page: Page, gender: str) -> None:
+        form = PracticeFormPage(page).open()
         data = TestData.practice_form()
-        page.goto(
-            f"{Settings.BASE_URL}/automation-practice-form",
-            wait_until="domcontentloaded",
-        )
 
-        # Удалить рекламные баннеры
-        page.evaluate(
-            """() => {
-                const ads = document.querySelectorAll(
-                    '#fixedban, .ad, #adplus-anchor, iframe[id^="google_ads"]'
-                );
-                ads.forEach(ad => ad.remove());
-                document.querySelector('footer')?.remove();
-            }"""
-        )
+        form.fill_required(data["first_name"], data["last_name"], gender, data["mobile"]).submit()
 
-        # Act — заполнить основные поля
-        page.locator("#firstName").fill(data["first_name"])
-        page.locator("#lastName").fill(data["last_name"])
-        page.locator("#userEmail").fill(data["email"])
+        expect(form.result_value("Gender")).to_have_text(gender)
 
-        # Выбрать пол (Male)
-        page.locator("label[for='gender-radio-1']").click()
+    @pytest.mark.regression
+    def test_empty_form_is_not_submitted(self, page: Page) -> None:
+        form = PracticeFormPage(page).open()
 
-        # Ввести номер телефона
-        page.locator("#userNumber").fill(data["mobile"])
+        form.submit()
 
-        # Ввести текущий адрес
-        page.locator("#currentAddress").fill(data["address"])
-
-        # Нажать Submit
-        page.locator("#submit").scroll_into_view_if_needed()
-        page.locator("#submit").click()
-
-        # Assert — проверить модальное окно с результатами
-        modal = page.locator(".modal-content")
-        modal.wait_for(state="visible", timeout=10000)
-
-        modal_text = modal.text_content() or ""
-        assert data["first_name"] in modal_text, f"Имя '{data['first_name']}' не найдено в модальном окне"
-        assert data["last_name"] in modal_text, f"Фамилия '{data['last_name']}' не найдена в модальном окне"
-        assert data["email"] in modal_text, f"Email '{data['email']}' не найден в модальном окне"
+        expect(form.result_modal).to_have_count(0)
+        expect(form.form).to_have_class(re.compile(r"\bwas-validated\b"))
+        for required in (form.first_name, form.last_name, form.mobile):
+            expect(required).to_have_css("border-color", "rgb(220, 53, 69)")
 
     @pytest.mark.ui
-    def test_form_fields_visible(self, page: Page) -> None:
-        """Проверка видимости основных полей формы Practice Form."""
-        # Arrange
-        page.goto(
-            f"{Settings.BASE_URL}/automation-practice-form",
-            wait_until="domcontentloaded",
-        )
+    def test_main_fields_are_visible(self, page: Page) -> None:
+        form = PracticeFormPage(page).open()
 
-        # Assert
-        assert page.locator("#firstName").is_visible(), "Поле First Name не видно"
-        assert page.locator("#lastName").is_visible(), "Поле Last Name не видно"
-        assert page.locator("#userEmail").is_visible(), "Поле Email не видно"
-        assert page.locator("#userNumber").is_visible(), "Поле Mobile не видно"
-        assert page.locator("#submit").is_visible(), "Кнопка Submit не видна"
-
-    @pytest.mark.regression
-    def test_submit_without_required_fields(self, page: Page) -> None:
-        """Отправка пустой формы — модальное окно не появляется."""
-        # Arrange
-        page.goto(
-            f"{Settings.BASE_URL}/automation-practice-form",
-            wait_until="domcontentloaded",
-        )
-        page.evaluate(
-            """() => {
-                const ads = document.querySelectorAll(
-                    '#fixedban, .ad, #adplus-anchor, iframe[id^="google_ads"]'
-                );
-                ads.forEach(ad => ad.remove());
-                document.querySelector('footer')?.remove();
-            }"""
-        )
-
-        # Act
-        page.locator("#submit").scroll_into_view_if_needed()
-        page.locator("#submit").click()
-
-        # Assert — форма не отправляется без обязательных полей
-        modal = page.locator(".modal-content")
-        is_modal_visible = modal.is_visible()
-        assert not is_modal_visible, "Форма принята без обязательных полей (First Name, Last Name, Mobile)"
-
-    @pytest.mark.regression
-    def test_gender_radio_buttons_present(self, page: Page) -> None:
-        """Радиокнопки выбора пола присутствуют на форме."""
-        # Arrange
-        page.goto(
-            f"{Settings.BASE_URL}/automation-practice-form",
-            wait_until="domcontentloaded",
-        )
-
-        # Assert — три варианта пола
-        for gender_id in ["gender-radio-1", "gender-radio-2", "gender-radio-3"]:
-            label = page.locator(f"label[for='{gender_id}']")
-            assert label.is_visible(), f"Радиокнопка {gender_id} не видна"
-
-    @pytest.mark.regression
-    def test_submit_with_gender_and_required_fields(self, page: Page) -> None:
-        """Форма принимается с обязательными полями + выбором пола Female."""
-        # Arrange
-        data = TestData.practice_form()
-        page.goto(
-            f"{Settings.BASE_URL}/automation-practice-form",
-            wait_until="domcontentloaded",
-        )
-        page.evaluate(
-            """() => {
-                const ads = document.querySelectorAll(
-                    '#fixedban, .ad, #adplus-anchor, iframe[id^="google_ads"]'
-                );
-                ads.forEach(ad => ad.remove());
-                document.querySelector('footer')?.remove();
-            }"""
-        )
-
-        # Act
-        page.locator("#firstName").fill(data["first_name"])
-        page.locator("#lastName").fill(data["last_name"])
-        page.locator("#userEmail").fill(data["email"])
-        # Выбор пола Female
-        page.locator("label[for='gender-radio-2']").click()
-        page.locator("#userNumber").fill(data["mobile"])
-        page.locator("#submit").scroll_into_view_if_needed()
-        page.locator("#submit").click()
-
-        # Assert
-        modal = page.locator(".modal-content")
-        modal.wait_for(state="visible", timeout=10000)
-        modal_text = modal.text_content() or ""
-        assert data["first_name"] in modal_text, f"Имя '{data['first_name']}' не найдено в модальном окне"
-        assert "Female" in modal_text, "Выбранный пол 'Female' не отображается в результате"
+        for field in (form.first_name, form.last_name, form.email, form.mobile, form.address, form.submit_button):
+            expect(field).to_be_visible()
+        for option in ("Male", "Female", "Other"):
+            expect(form.page.get_by_text(option, exact=True)).to_be_visible()
