@@ -42,6 +42,8 @@ class TestData:
             "last_name": fake.last_name(),
             "email": fake.email(),
             "mobile": str(fake.random_int(min=1000000000, max=9999999999)),
+            "gender": fake.random_element(["Male", "Female", "Other"]),
+            "birth_date": fake.date_of_birth(minimum_age=18, maximum_age=60),
             "subjects": ["Maths", "Physics"],
             "hobbies": ["Sports", "Reading"],
             "address": fake.address().replace("\n", ", "),
