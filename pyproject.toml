@@ -25,7 +25,9 @@ disallow_untyped_decorators = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --strict-markers --strict-config --alluredir=reports/allure-results --clean-alluredir"
+# --tb=short: the default long traceback prints the arguments of every frame, i.e. the api_user fixture
+# with its password and token, straight into the Allure report of a failed test.
+addopts = "-ra --strict-markers --strict-config --tb=short --alluredir=reports/allure-results --clean-alluredir"
 xfail_strict = true
 # Without log_level the root logger passes only WARNING, and page info logs are empty in a failure report.
 log_level = "INFO"

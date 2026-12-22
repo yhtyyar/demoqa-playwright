@@ -21,9 +21,9 @@ class BookStoreClient:
         self.request = request
 
     def _send(self, method: str, url: str, **kwargs: Any) -> APIResponse:
-        """Send a request. The call log of a Playwright error lists every request header, including
-        `Authorization: Bearer <token>` (a JWT that also carries the password), so only the first line
-        of the error is kept to stop the token from reaching the report."""
+        """Send a request. The call log of a Playwright error lists every request header, including the
+        Authorization one (a JWT that also carries the password), so only the first line of the error is
+        kept to stop the token from reaching the report."""
         try:
             return self.request.fetch(url, method=method, **kwargs)
         except PlaywrightError as exc:
