@@ -1,1 +1,1 @@
-"""API-слой: клиенты и схемы ответов demoqa Book Store API."""
+"""API layer: clients and response schemas of the demoqa Book Store API."""

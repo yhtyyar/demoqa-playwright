@@ -16,25 +16,24 @@ env/
 *.swp
 *.swo
 
-# Reports (будут монтироваться как volume)
-reports/html/
-reports/xml/
-reports/screenshots/
-reports/allure/
-reports/*.log
+# Reports (mounted as a volume)
+reports/*
+!reports/.gitkeep
 
 # OS
 .DS_Store
 Thumbs.db
 
-# Environment (секреты)
+# Environment (secrets)
 .env
 
-# Documentation (не нужна в образе)
+# Documentation (not needed in the image)
 docs/
 *.md
 !requirements.txt
 
 # Cache
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .cache/

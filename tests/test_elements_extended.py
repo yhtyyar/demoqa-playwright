@@ -1,201 +1,162 @@
-"""Расширенные тесты секции Elements: Links, Upload/Download, Dynamic Properties.
+"""Tests of the Elements section: Links, Broken Links and Images, Upload and Download, Dynamic Properties."""
 
-Покрывает оставшиеся 3 страницы из 8 в разделе Elements.
-"""
+import re
+from pathlib import Path
 
-import os
-import tempfile
-
+import allure
 import pytest
 from playwright.sync_api import Page, expect
 
-from pages.elements.dynamic_properties_page import DynamicPropertiesPage
+from config.settings import Settings
+from pages.elements.broken_links_page import (
+    BROKEN_LINK_URL,
+    VALID_IMAGE_SRC,
+    VALID_LINK_URL,
+    BrokenLinksPage,
+)
+from pages.elements.dynamic_properties_page import DELAY_TIMEOUT_MS, DynamicPropertiesPage
 from pages.elements.links_page import LinksPage
 from pages.elements.upload_download_page import UploadDownloadPage
 
+pytestmark = allure.feature("Elements")
 
+
+@allure.story("Links")
 class TestLinks:
-    """Тесты для страницы Links — навигационные ссылки и API-запросы."""
-
     @pytest.mark.smoke
-    def test_simple_link_opens_new_tab(self, page: Page) -> None:
-        """TC-L01: Простая ссылка Home открывает новую вкладку с demoqa.com."""
+    def test_home_link_opens_new_tab(self, page: Page) -> None:
         links = LinksPage(page).open()
 
-        url = links.open_simple_link_in_new_tab()
+        new_tab = links.open_home_in_new_tab()
 
-        assert "demoqa.com" in url, f"Новая вкладка открылась не на demoqa.com: '{url}'"
+        expect(new_tab).to_have_url(f"{Settings.BASE_URL}/")
 
     @pytest.mark.regression
-    def test_api_link_created_returns_201(self, page: Page) -> None:
-        """TC-L02: API ссылка 'Created' возвращает статус 201."""
+    @pytest.mark.parametrize(
+        ("link_id", "status", "status_text"),
+        [
+            ("created", 201, "Created"),
+            ("no-content", 204, "No Content"),
+            ("bad-request", 400, "Bad Request"),
+            ("unauthorized", 401, "Unauthorized"),
+            ("forbidden", 403, "Forbidden"),
+            ("invalid-url", 404, "Not Found"),
+        ],
+    )
+    def test_api_link_returns_expected_status(self, page: Page, link_id: str, status: int, status_text: str) -> None:
+        """The real HTTP status of the response matches what the page shows the user."""
         links = LinksPage(page).open()
 
-        links.click_api_link("created")
+        response = links.click_api_link(link_id)
 
-        status = links.get_response_status()
-        assert status == 201, f"Ожидался статус 201, получен: {status}"
+        assert response.status == status, f"{link_id}: expected HTTP {status}, got {response.status}"
+        expect(links.response_message).to_contain_text(f"{status} and status text {status_text}")
+
+
+@allure.story("Broken Links - Images")
+class TestBrokenLinks:
+    """Link targets are checked through the request context: a click on an external link leaves the site."""
 
     @pytest.mark.regression
-    def test_api_link_no_content_returns_204(self, page: Page) -> None:
-        """TC-L03: API ссылка 'No Content' возвращает статус 204."""
-        links = LinksPage(page).open()
+    def test_valid_link_responds_ok(self, page: Page) -> None:
+        broken = BrokenLinksPage(page).open()
+        expect(broken.valid_link).to_have_attribute("href", VALID_LINK_URL)
 
-        links.click_api_link("no-content")
+        response = page.request.get(VALID_LINK_URL)
 
-        status = links.get_response_status()
-        assert status == 204, f"Ожидался статус 204, получен: {status}"
-
-    @pytest.mark.regression
-    def test_api_link_bad_request_returns_400(self, page: Page) -> None:
-        """TC-L04: API ссылка 'Bad Request' возвращает статус 400."""
-        links = LinksPage(page).open()
-
-        links.click_api_link("bad-request")
-
-        status = links.get_response_status()
-        assert status == 400, f"Ожидался статус 400, получен: {status}"
+        assert response.status == 200, f"{VALID_LINK_URL}: expected HTTP 200, got {response.status}"
 
     @pytest.mark.regression
-    def test_api_link_unauthorized_returns_401(self, page: Page) -> None:
-        """TC-L05: API ссылка 'Unauthorized' возвращает статус 401."""
-        links = LinksPage(page).open()
+    def test_broken_link_responds_with_server_error(self, page: Page) -> None:
+        """The target is an external service (the-internet.herokuapp.com) that always answers 500."""
+        broken = BrokenLinksPage(page).open()
+        expect(broken.broken_link).to_have_attribute("href", BROKEN_LINK_URL)
 
-        links.click_api_link("unauthorized")
+        response = page.request.get(BROKEN_LINK_URL)
 
-        status = links.get_response_status()
-        assert status == 401, f"Ожидался статус 401, получен: {status}"
-
-    @pytest.mark.regression
-    def test_api_link_forbidden_returns_403(self, page: Page) -> None:
-        """TC-L06: API ссылка 'Forbidden' возвращает статус 403."""
-        links = LinksPage(page).open()
-
-        links.click_api_link("forbidden")
-
-        status = links.get_response_status()
-        assert status == 403, f"Ожидался статус 403, получен: {status}"
+        assert response.status == 500, f"{BROKEN_LINK_URL}: expected HTTP 500, got {response.status}"
 
     @pytest.mark.regression
-    def test_api_link_not_found_returns_404(self, page: Page) -> None:
-        """TC-L07: API ссылка 'Not Found' возвращает статус 404."""
-        links = LinksPage(page).open()
+    def test_broken_image_is_not_rendered(self, page: Page) -> None:
+        broken = BrokenLinksPage(page).open()
 
-        links.click_api_link("invalid-url")
+        # naturalWidth is 0 for every image that has not loaded yet: `complete` makes the check meaningful.
+        expect(broken.broken_image).to_have_js_property("complete", True)
+        expect(broken.broken_image).to_have_js_property("naturalWidth", 0)
 
-        status = links.get_response_status()
-        assert status == 404, f"Ожидался статус 404, получен: {status}"
+    @pytest.mark.regression
+    @pytest.mark.xfail(
+        strict=True,
+        raises=AssertionError,
+        reason="demoqa defect: the 'valid' image /images/Toolsqa.jpg is answered with the HTML of the app "
+        "(HTTP 200, text/html), so it is as broken as the one next to it",
+    )
+    def test_valid_image_is_served_as_an_image(self, page: Page) -> None:
+        broken = BrokenLinksPage(page).open()
+        expect(broken.valid_image).to_have_attribute("src", VALID_IMAGE_SRC)
+
+        response = page.request.get(f"{Settings.BASE_URL}{VALID_IMAGE_SRC}")
+
+        assert response.ok, f"{VALID_IMAGE_SRC}: HTTP {response.status}"
+        content_type = response.headers["content-type"]
+        assert content_type.startswith("image/"), f"{VALID_IMAGE_SRC}: content type {content_type}"
 
 
+@allure.story("Upload and Download")
 class TestUploadDownload:
-    """Тесты для страницы Upload and Download."""
+    @pytest.mark.smoke
+    def test_download_file(self, page: Page, tmp_path: Path) -> None:
+        upload_download = UploadDownloadPage(page).open()
+
+        download = upload_download.download()
+        saved = tmp_path / download.suggested_filename
+        download.save_as(saved)
+
+        assert download.suggested_filename == "sampleFile.jpeg", f"File name: {download.suggested_filename}"
+        assert saved.stat().st_size > 0, "The downloaded file is empty"
 
     @pytest.mark.smoke
-    def test_download_file_success(self, page: Page) -> None:
-        """TC-UD01: Скачивание файла — объект Download получен."""
+    @pytest.mark.parametrize("suffix", [".txt", ".csv"])
+    def test_upload_file_shows_its_name(self, page: Page, tmp_path: Path, suffix: str) -> None:
         upload_download = UploadDownloadPage(page).open()
+        file = tmp_path / f"upload{suffix}"
+        file.write_text("id,name\n1,John\n")
 
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            dest = os.path.join(tmp_dir, "downloaded.jpg")
-            saved_path = upload_download.download_and_save(dest)
+        upload_download.upload(file)
 
-            assert os.path.exists(saved_path), f"Скачанный файл не найден по пути: {saved_path}"
-            assert os.path.getsize(saved_path) > 0, "Скачанный файл пустой"
-
-    @pytest.mark.smoke
-    def test_upload_file_shows_result(self, page: Page) -> None:
-        """TC-UD02: Загрузка файла — результат отображается с именем файла."""
-        upload_download = UploadDownloadPage(page).open()
-
-        with tempfile.NamedTemporaryFile(suffix=".txt", prefix="test_upload_", delete=False) as tmp:
-            tmp.write(b"playwright upload test")
-            tmp_path = tmp.name
-
-        try:
-            upload_download.upload_file(tmp_path)
-
-            assert upload_download.is_upload_result_visible(), "Блок результата загрузки не отображается"
-            filename = upload_download.get_uploaded_filename()
-            expected_name = os.path.basename(tmp_path)
-            assert expected_name in filename, f"Ожидалось имя '{expected_name}' в результате, получено: '{filename}'"
-        finally:
-            UploadDownloadPage.remove_file(tmp_path)
-
-    @pytest.mark.regression
-    def test_download_file_has_correct_extension(self, page: Page) -> None:
-        """Скачанный файл является изображением (расширение .jpeg или .png)."""
-        upload_download = UploadDownloadPage(page).open()
-
-        download = upload_download.download_file()
-        filename = download.suggested_filename
-
-        assert any(
-            filename.lower().endswith(ext) for ext in (".jpeg", ".jpg", ".png")
-        ), f"Неожиданное расширение скачанного файла: '{filename}'"
-
-    @pytest.mark.regression
-    def test_upload_different_file_types(self, page: Page) -> None:
-        """Загрузка файла с расширением .csv — принимается формой."""
-        upload_download = UploadDownloadPage(page).open()
-
-        with tempfile.NamedTemporaryFile(suffix=".csv", prefix="test_csv_", delete=False) as tmp:
-            tmp.write(b"id,name,email\n1,John,john@test.com")
-            tmp_path = tmp.name
-
-        try:
-            upload_download.upload_file(tmp_path)
-
-            assert upload_download.is_upload_result_visible(), "CSV файл не принят формой загрузки"
-        finally:
-            UploadDownloadPage.remove_file(tmp_path)
+        expect(upload_download.upload_result).to_have_text(f"C:\\fakepath\\{file.name}")
 
 
+@allure.story("Dynamic Properties")
 class TestDynamicProperties:
-    """Тесты для страницы Dynamic Properties — отложенные изменения элементов.
-
-    Ключевой сценарий: демонстрирует корректные стратегии ожидания
-    вместо неустойчивых time.sleep().
-    """
+    """Element properties change after 5 s: wait through `expect` with headroom, no sleep."""
 
     @pytest.mark.smoke
-    def test_enable_button_initially_disabled(self, page: Page) -> None:
-        """TC-D01: Кнопка 'Will enable 5 seconds' изначально неактивна."""
+    def test_enable_after_button_is_initially_disabled(self, page: Page) -> None:
         dynamic = DynamicPropertiesPage(page).open()
 
         expect(dynamic.enable_after_button).to_be_disabled()
 
     @pytest.mark.regression
     @pytest.mark.slow
-    def test_button_becomes_enabled_after_delay(self, page: Page) -> None:
-        """TC-D02: Кнопка активируется через 5 секунд (без sleep — через wait_for_function)."""
+    def test_enable_after_button_becomes_enabled(self, page: Page) -> None:
         dynamic = DynamicPropertiesPage(page).open()
 
-        dynamic.wait_for_button_enabled()
-
-        assert dynamic.is_enable_button_enabled(), "Кнопка не активировалась за отведённое время"
-
-    @pytest.mark.regression
-    def test_visible_button_not_present_initially(self, page: Page) -> None:
-        """TC-D03: Кнопка 'Visible After 5 Seconds' изначально отсутствует в DOM."""
-        dynamic = DynamicPropertiesPage(page).open()
-
-        assert (
-            not dynamic.is_visible_after_button_present()
-        ), "Кнопка visibleAfter присутствует в DOM сразу, ожидалось — нет"
+        expect(dynamic.enable_after_button).to_be_enabled(timeout=DELAY_TIMEOUT_MS)
 
     @pytest.mark.regression
     @pytest.mark.slow
-    def test_button_becomes_visible_after_delay(self, page: Page) -> None:
-        """TC-D04: Кнопка 'Visible After 5 Seconds' появляется через 5 сек."""
+    def test_visible_after_button_appears(self, page: Page) -> None:
+        """The button is absent from the DOM, and appears after 5 s."""
         dynamic = DynamicPropertiesPage(page).open()
 
-        dynamic.wait_for_visible_button()
-
-        assert dynamic.is_visible_after_button_present(), "Кнопка visibleAfter не появилась за отведённое время"
+        expect(dynamic.visible_after_button).to_have_count(0)
+        expect(dynamic.visible_after_button).to_be_visible(timeout=DELAY_TIMEOUT_MS)
 
     @pytest.mark.regression
-    def test_color_change_button_is_present(self, page: Page) -> None:
-        """Кнопка colorChange присутствует на странице с момента загрузки."""
+    @pytest.mark.slow
+    def test_color_change_button_becomes_danger(self, page: Page) -> None:
         dynamic = DynamicPropertiesPage(page).open()
 
-        assert dynamic.is_visible(dynamic.color_change_button), "Кнопка colorChange не видна при загрузке страницы"
+        expect(dynamic.color_change_button).not_to_have_class(re.compile(r"\btext-danger\b"))
+        expect(dynamic.color_change_button).to_have_class(re.compile(r"\btext-danger\b"), timeout=DELAY_TIMEOUT_MS)

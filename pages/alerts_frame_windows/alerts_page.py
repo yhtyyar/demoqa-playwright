@@ -1,133 +1,62 @@
-"""Страница Alerts — браузерные диалоговые окна."""
+"""Alerts page: browser dialogs alert / confirm / prompt."""
 
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Locator
 
 from pages.base_page import BasePage
 
+# The timer alert appears after 5 s.
+TIMER_ALERT_TIMEOUT_MS = 7000
+
 
 class AlertsPage(BasePage):
-    """Page Object для страницы https://demoqa.com/alerts.
+    """https://demoqa.com/alerts.
 
-    Демонстрирует работу с browser alert/confirm/prompt через
-    Playwright dialog handler — уникальная возможность фреймворка.
+    A one-shot handler answers the dialog (a dialog blocks the page, so it must be answered
+    immediately), while `expect_event("dialog")` guarantees the dialog really appeared and returns its text.
     """
 
-    BUTTON_ALERT = "#alertButton"
-    BUTTON_TIMER_ALERT = "#timerAlertButton"
-    BUTTON_CONFIRM = "#confirmButton"
-    BUTTON_PROMPT = "#promtButton"
-    RESULT_CONFIRM = "#confirmResult"
-    RESULT_PROMPT = "#promptResult"
+    path = "/alerts"
 
-    def __init__(self, page: Page) -> None:
-        super().__init__(page)
+    @property
+    def alert_button(self) -> Locator:
+        return self.page.locator("#alertButton")
 
-    def open(self) -> "AlertsPage":
-        """Открыть страницу Alerts."""
-        super().open("/alerts")
-        return self
+    @property
+    def timer_alert_button(self) -> Locator:
+        return self.page.locator("#timerAlertButton")
+
+    @property
+    def confirm_button(self) -> Locator:
+        return self.page.locator("#confirmButton")
+
+    @property
+    def prompt_button(self) -> Locator:
+        return self.page.locator("#promtButton")
 
     @property
     def confirm_result(self) -> Locator:
-        """Блок результата подтверждения."""
-        return self.page.locator(self.RESULT_CONFIRM)
+        return self.page.locator("#confirmResult")
 
     @property
     def prompt_result(self) -> Locator:
-        """Блок результата ввода в prompt."""
-        return self.page.locator(self.RESULT_PROMPT)
+        return self.page.locator("#promptResult")
 
-    def click_simple_alert(self) -> "AlertsPage":
-        """Нажать кнопку простого alert (без ожидания — alert появляется сразу)."""
-        self.click(self.page.locator(self.BUTTON_ALERT))
-        return self
-
-    def click_timer_alert(self) -> "AlertsPage":
-        """Нажать кнопку alert с таймером (появляется через 5 секунд)."""
-        self.click(self.page.locator(self.BUTTON_TIMER_ALERT))
-        return self
-
-    def click_confirm_alert(self) -> "AlertsPage":
-        """Нажать кнопку confirm-диалога."""
-        self.click(self.page.locator(self.BUTTON_CONFIRM))
-        return self
-
-    def click_prompt_alert(self) -> "AlertsPage":
-        """Нажать кнопку prompt-диалога."""
-        self.click(self.page.locator(self.BUTTON_PROMPT))
-        return self
-
-    def accept_alert_and_get_message(self) -> str:
-        """Принять alert и вернуть его сообщение.
-
-        Регистрирует одноразовый handler до клика — Playwright требует,
-        чтобы dialog handler был установлен до того, как dialog откроется.
-
-        Returns:
-            Текст сообщения в alert.
-        """
-        message_holder: list[str] = []
-
-        def handle_dialog(dialog):
-            message_holder.append(dialog.message)
-            dialog.accept()
-
-        self.page.once("dialog", handle_dialog)
-        self.click_simple_alert()
-        return message_holder[0] if message_holder else ""
-
-    def accept_timer_alert(self) -> str:
-        """Принять timer alert и вернуть сообщение (ждёт появления до 10 сек)."""
-        with self.page.expect_event("dialog", timeout=10000) as dialog_info:
-            self.click_timer_alert()
-        dialog = dialog_info.value
-        message = dialog.message
-        dialog.accept()
+    def _answer(self, button: Locator, *, accept: bool, text: str | None = None, timeout: float | None = None) -> str:
+        """Click the button, answer the dialog and return its message."""
+        self.page.once("dialog", lambda dialog: dialog.accept(text) if accept else dialog.dismiss())
+        with self.page.expect_event("dialog", timeout=timeout) as dialog_info:
+            button.click()
+        message: str = dialog_info.value.message
         return message
 
-    def confirm_dialog(self, accept: bool = True) -> "AlertsPage":
-        """Принять или отклонить confirm-диалог.
+    def accept_alert(self) -> str:
+        return self._answer(self.alert_button, accept=True)
 
-        Args:
-            accept: True — OK, False — Cancel.
+    def accept_timer_alert(self) -> str:
+        return self._answer(self.timer_alert_button, accept=True, timeout=TIMER_ALERT_TIMEOUT_MS)
 
-        Returns:
-            Экземпляр AlertsPage для chaining.
-        """
+    def answer_confirm(self, *, accept: bool) -> str:
+        return self._answer(self.confirm_button, accept=accept)
 
-        def handle_dialog(dialog):
-            if accept:
-                dialog.accept()
-            else:
-                dialog.dismiss()
-
-        self.page.once("dialog", handle_dialog)
-        self.click_confirm_alert()
-        return self
-
-    def fill_prompt_and_accept(self, text: str) -> "AlertsPage":
-        """Ввести текст в prompt и принять.
-
-        Args:
-            text: Текст для ввода в prompt.
-
-        Returns:
-            Экземпляр AlertsPage для chaining.
-        """
-
-        def handle_dialog(dialog):
-            dialog.accept(text)
-
-        self.page.once("dialog", handle_dialog)
-        self.click_prompt_alert()
-        return self
-
-    def get_confirm_result(self) -> str:
-        """Получить текст результата confirm-диалога."""
-        self.wait_for_element(self.confirm_result)
-        return self.get_text(self.confirm_result)
-
-    def get_prompt_result(self) -> str:
-        """Получить текст результата prompt-диалога."""
-        self.wait_for_element(self.prompt_result)
-        return self.get_text(self.prompt_result)
+    def answer_prompt(self, text: str) -> str:
+        return self._answer(self.prompt_button, accept=True, text=text)

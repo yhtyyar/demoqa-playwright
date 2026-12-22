@@ -1,107 +1,111 @@
-# Тест-план: Автоматизация тестирования DemoQA
+# Test plan: DemoQA test automation
 
-## 1. Введение
+## 1. Introduction
 
-### 1.1 Цель
+### 1.1 Goal
 
-Создание фреймворка автоматизированного тестирования для сайта <https://demoqa.com/>
-с использованием Playwright + Python + pytest.
+Build an automated testing framework for <https://demoqa.com/> with Playwright + Python + pytest.
 
-### 1.2 Область тестирования
+### 1.2 Scope
 
-- **Elements:** TextBox, CheckBox, RadioButton, WebTables, Buttons, Links
-- **Forms:** Practice Form
-- **Alerts, Frame & Windows:** Alerts, Browser Windows
-- **Widgets:** DatePicker, Select Menu
+- **Elements:** Text Box, Check Box, Radio Button, Web Tables, Buttons, Links, Broken Links - Images, Upload and Download, Dynamic Properties
+- **Forms:** Practice Form (all fields, negative validation)
+- **Alerts, Frame & Windows:** Alerts, Browser Windows, Frames, Nested Frames, Modal Dialogs
+- **Widgets:** Accordian, Auto Complete, Date Picker, Menu, Progress Bar, Slider, Tabs, Tool Tips
+- **Interactions:** Droppable, Sortable
+- **Network:** the real Book Store catalogue request and mocked responses (empty, 500)
+- **Book Store:** API contract tests (pydantic) including user-book changes, `/Authorized` and access to other users' data; hybrid API + UI scenarios; catalogue UI, login and logout
+- **Not automated:** Resizable, Selectable, Select Menu
 
-### 1.3 Не входит в область
+Known demoqa defects found while automating are kept as strict `xfail` tests with the observed behaviour in the reason.
 
-- Производительность и нагрузочное тестирование
-- Тестирование безопасности (кроме базовых проверок)
-- Мобильное тестирование
-- Book Store Application (требует авторизации)
+### 1.3 Out of scope
 
-## 2. Подход к тестированию
+- Performance and load testing
+- Security testing (beyond basic checks)
+- Mobile testing
 
-### 2.1 Типы тестов
+## 2. Test approach
 
-| Тип        | Описание                | Приоритет |
-|------------|-------------------------|-----------|
-| Smoke      | Критический функционал  | P0        |
-| Regression | Основной функционал     | P1        |
-| UI/UX      | Валидация элементов     | P2        |
+### 2.1 Test types
 
-### 2.2 Паттерны
+| Type       | Description             | Priority |
+|------------|-------------------------|----------|
+| Smoke      | Critical functionality  | P0       |
+| Regression | Core functionality      | P1       |
+| UI/UX      | Element validation      | P2       |
 
-- **Page Object Model (POM)** — инкапсуляция логики страниц
-- **Data-Driven Testing** — параметризация тестовых данных через Faker
-- **Fixture-based** — управление состоянием через pytest fixtures
+### 2.2 Patterns
 
-## 3. Окружение
+- **Page Object Model (POM)** — encapsulates page logic
+- **Data-driven testing** — parametrisation and Faker-generated data
+- **Fixture-based** — state management through pytest fixtures
 
-### 3.1 Требования
+## 3. Environment
 
-- Python 3.9+
-- Playwright 1.42+
-- pytest 8.0+
-- pytest-html (HTML-отчёты)
-- allure-pytest (опционально)
+### 3.1 Requirements
 
-### 3.2 Кросс-браузерное тестирование
+- Python 3.11+ (CI runs 3.12)
+- Playwright 1.66, pytest 9
+- allure-pytest (reports), pytest-xdist (parallel runs), pytest-rerunfailures (CI-only reruns of infrastructure errors)
+- ruff and mypy (code quality)
 
-Тесты запускаются на 3 движках Playwright, покрывающих все основные браузеры:
+### 3.2 Cross-browser testing
 
-| Движок   | Env `BROWSER` | Покрываемые браузеры                          |
-|----------|---------------|-----------------------------------------------|
-| Blink    | `chromium`    | Google Chrome, Яндекс Браузер, Microsoft Edge |
-| Gecko    | `firefox`     | Mozilla Firefox                               |
-| WebKit   | `webkit`      | Safari (macOS, iOS)                           |
+Tests run on 3 Playwright engines that cover all major browsers:
 
-- **Основной движок:** Chromium (headless) — smoke и regression
-- **Дополнительные:** Firefox, WebKit — regression (nightly)
-- **BROWSER_CHANNEL:** позволяет запустить реальный Chrome (`chrome`) или Edge (`msedge`)
+| Engine | Env `BROWSER` | Browsers covered                              |
+|--------|---------------|-----------------------------------------------|
+| Blink  | `chromium`    | Google Chrome, Yandex Browser, Microsoft Edge |
+| Gecko  | `firefox`     | Mozilla Firefox                               |
+| WebKit | `webkit`      | Safari (macOS, iOS)                           |
 
-### 3.3 Контейнеризация
+- **Pull request:** smoke on Chromium + API
+- **main / manual run:** the whole UI on Chromium, Firefox and WebKit
+- **BROWSER_CHANNEL:** runs a real Chrome (`chrome`) or Edge (`msedge`)
 
-- **Docker:** образ на базе `mcr.microsoft.com/playwright/python:v1.42.0-jammy`
-- **Docker Compose:** сервисы для smoke, regression, матрица браузеров
-- **Изоляция:** тесты запускаются от непривилегированного пользователя
-- **Отчёты:** монтируются через volume на хост-машину
+### 3.3 Containerisation
+
+- **Docker:** an image based on `mcr.microsoft.com/playwright/python:v1.66.1-noble`
+- **Docker Compose:** smoke and api services, plus one per engine
+- **Isolation:** tests run as an unprivileged user
+- **Reports:** mounted to the host through a volume
 
 ### 3.4 CI/CD
 
-- **GitHub Actions** — 5 jobs: Lint → Build → Smoke → Regression → Report
-- **Push / PR** → Lint + Build + Smoke
-- **Nightly (02:00 UTC)** → полный regression по матрице браузеров
-- **Manual dispatch** → настраиваемый маркер тестов
-- **Артефакты:** HTML-отчёты, JUnit XML, скриншоты (14 дней хранения)
+- **GitHub Actions:** lint (ruff, mypy) → API and UI (browser matrix) → publishing of results and the Allure report
+- **Pull request:** lint, image build, API, smoke on Chromium
+- **Push to main:** the whole UI on all three engines and the Allure publish
+- **Manual run:** the same checks; the `marker` input sets the marker expression; the Allure report is not published
+- **Artifacts:** JUnit XML, screenshots and traces of failed tests (14 days)
+- **Allure report:** `gh-pages` branch → GitHub Pages (results of all browsers in one report)
 
-## 4. Критерии входа / выхода
+## 4. Entry / exit criteria
 
-### 4.1 Критерии входа
+### 4.1 Entry criteria
 
-- Стабильная версия сайта доступна
-- Тестовое окружение настроено
-- Зависимости установлены
+- A stable version of the site is available
+- The test environment is configured
+- Dependencies are installed
 
-### 4.2 Критерии выхода
+### 4.2 Exit criteria
 
-- Smoke-тесты: 100% pass
-- Regression-тесты: ≥95% pass
-- Критические баги задокументированы
+- Smoke tests: 100% pass
+- Regression tests: ≥95% pass
+- Critical bugs are documented
 
-## 5. Риски
+## 5. Risks
 
-| Риск                    | Вероятность | Митигация                              |
-|-------------------------|-------------|----------------------------------------|
-| Изменение селекторов    | Средняя     | CSS + XPath комбо, wait-стратегии      |
-| Изменение title/текстов | Средняя     | Проверять URL и элементы, не title     |
-| CAPTCHA                 | Низкая      | Исключение из автоматизации            |
-| Нестабильность сети     | Средняя     | Retry-механизм, настраиваемые таймауты |
-| Рекламные баннеры       | Высокая     | Метод `remove_ads()` в BasePage        |
+| Risk                    | Likelihood | Mitigation                                    |
+|-------------------------|------------|-----------------------------------------------|
+| Selector changes        | Medium     | Role locators and ARIA, auto-waiting          |
+| Title/text changes      | Medium     | Check the URL and elements, not the title     |
+| CAPTCHA                 | Low        | Excluded from automation                      |
+| Network instability     | Medium     | `SiteUnavailableError` on a blank page; CI reruns only infrastructure errors, each rerun visible in the Summary |
+| Ad banners              | High       | Hosts blocked in `context.route`, containers hidden by an init script |
 
-## 6. Метрики
+## 6. Metrics (targets)
 
-- **Покрытие тестами:** ≥80% критического функционала
-- **Время выполнения:** ≤10 минут (full suite)
-- **Стабильность:** ≤5% flaky-тестов
+- **Coverage:** ≥80% of critical functionality
+- **Run time:** ≤10 minutes (full suite)
+- **Stability:** ≤5% flaky tests

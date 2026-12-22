@@ -1,32 +1,32 @@
-# Руководство для контрибьюторов
+# Contributing guide
 
-## Начало работы
+## Getting started
 
-### Вариант A: Docker (рекомендуется)
+### Option A: Docker (recommended)
 
-1. Клонировать репозиторий:
+1. Clone the repository:
 
    ```bash
    git clone git@github.com:yhtyyar/demoqa-playwright.git
    cd demoqa-playwright
    ```
 
-2. Запустить тесты через Docker Compose:
+2. Run the tests with Docker Compose:
 
    ```bash
    docker compose run --rm smoke
    ```
 
-### Вариант B: Локальная установка
+### Option B: Local setup
 
-1. Клонировать репозиторий:
+1. Clone the repository:
 
    ```bash
    git clone git@github.com:yhtyyar/demoqa-playwright.git
    cd demoqa-playwright
    ```
 
-2. Создать виртуальное окружение:
+2. Create a virtual environment:
 
    ```bash
    python -m venv venv
@@ -34,67 +34,71 @@
    venv\Scripts\activate     # Windows
    ```
 
-3. Установить зависимости:
+3. Install the dependencies:
 
    ```bash
-   pip install -r requirements.txt
-   playwright install
+   pip install -r requirements-dev.txt   # runtime + ruff, mypy, pre-commit
+   playwright install chromium           # firefox and webkit — as needed
+   pre-commit install
    ```
 
-4. Скопировать `.env.example` в `.env` и настроить переменные:
+4. Copy `.env.example` to `.env` and adjust the variables:
 
    ```bash
    cp .env.example .env
    ```
 
-## Запуск тестов
+## Running tests
 
-### Через Docker Compose
+### With Docker Compose
 
 ```bash
-# Smoke-тесты
+# Smoke tests
 docker compose run --rm smoke
 
-# Regression-тесты
-docker compose run --rm regression
+# The whole UI on Chromium
+docker compose run --rm tests-chromium
 
-# Конкретный браузер
+# A specific browser
 docker compose run --rm tests-firefox
 ```
 
-### Локально
+### Locally
 
 ```bash
-# Smoke-тесты
+# Smoke tests
 pytest -m smoke
 
-# Все тесты
+# All tests
 pytest
 
-# С HTML-отчётом
-pytest --html=reports/html/report.html --self-contained-html
+# In parallel and on another browser
+BROWSER=firefox pytest -m "not api" -n 2 --dist loadfile
 
-# В headed-режиме (с GUI браузера)
+# Allure report locally (needs the Allure CLI)
+allure serve reports/allure-results
+
+# Headed mode (with the browser GUI)
 HEADLESS=false pytest
 ```
 
-## Перед коммитом
+## Before committing
 
-1. Убедиться, что smoke-тесты проходят (`docker compose run --rm smoke` или `pytest -m smoke`)
-2. Следовать [Руководству по стилю](STYLE_GUIDE.md)
-3. Использовать формат коммитов: `<тип>(<область>): <описание>`
+1. Make sure the smoke tests pass (`docker compose run --rm smoke` or `pytest -m smoke`)
+2. `ruff check . && ruff format --check . && mypy` (pre-commit and CI do the same)
+3. Follow the [style guide](STYLE_GUIDE.md)
+4. Use the commit format: `<type>(<scope>): <description>`
 
-## Добавление нового Page Object
+## Adding a new Page Object
 
-1. Создать файл в `pages/` или `pages/elements/`
-2. Наследовать от `BasePage`
-3. Определить локаторы как константы класса
-4. Реализовать `open()`, свойства, действия, валидацию
-5. Добавить тесты в `tests/`
+1. Create a file in `pages/` or one of its subpackages
+2. Inherit from `BasePage` and set `path`
+3. Describe locators as properties (`get_by_role` etc.) and page scenarios; assertions go in the test via `expect`
+4. Add tests in `tests/`
 
-## Добавление новых тестов
+## Adding new tests
 
-1. Создать метод в соответствующем тестовом классе
-2. Добавить маркировку (`@pytest.mark.smoke` / `regression` / `ui`)
-3. Следовать структуре Arrange → Act → Assert
-4. Сообщения assert — на русском языке
+1. Create a method in the matching test class
+2. Add a marker (`@pytest.mark.smoke` / `regression` / `ui`)
+3. Follow the Arrange → Act → Assert structure
+4. Write assert messages in English

@@ -1,103 +1,94 @@
-# Руководство по стилю кода — DemoQA Automation
+# Code style guide — DemoQA Automation
 
-## 1. Общие принципы
+## 1. General principles
 
-- **Язык кода:** Python 3.9+
-- **Язык комментариев и документации:** русский
-- **Форматирование:** PEP 8, максимальная длина строки — 120 символов
-- **Именование файлов:** `snake_case.py`
+- **Language:** Python 3.11+
+- **Language of comments and documentation:** English
+- **Formatting and linting:** `ruff format` and `ruff check` (line length 120), types — `mypy` (strict)
+- **File names:** `snake_case.py`
 
-## 2. Именование
+## 2. Naming
 
-| Элемент            | Стиль            | Пример                       |
+| Element            | Style            | Example                      |
 |--------------------|------------------|------------------------------|
-| Модули / файлы     | `snake_case`     | `text_box_page.py`           |
-| Классы             | `PascalCase`     | `TextBoxPage`                |
-| Методы / функции   | `snake_case`     | `fill_form()`                |
-| Константы          | `UPPER_SNAKE`    | `BASE_URL`                   |
-| Локаторы (CSS/XPath)| `UPPER_SNAKE`   | `INPUT_FULL_NAME`            |
-| Фикстуры pytest    | `snake_case`     | `def page(browser):`         |
-| Тестовые классы    | `Test` + `PascalCase` | `TestTextBox`           |
-| Тестовые методы    | `test_` + `snake_case` | `test_submit_valid_data` |
+| Modules / files    | `snake_case`     | `text_box_page.py`           |
+| Classes            | `PascalCase`     | `TextBoxPage`                |
+| Methods / functions| `snake_case`     | `fill_form()`                |
+| Constants          | `UPPER_SNAKE`    | `BASE_URL`                   |
+| Locators           | `snake_case` properties | `name_field`        |
+| pytest fixtures    | `snake_case`     | `def page(browser):`         |
+| Test classes       | `Test` + `PascalCase` | `TestTextBox`           |
+| Test methods       | `test_` + `snake_case` | `test_submit_valid_data` |
 
-## 3. Структура Page Object
+## 3. Page Object structure
 
 ```python
-"""Краткое описание страницы."""
+"""Short description of the page."""
 
-from playwright.sync_api import Page, Locator
+from typing import Self
+
+from playwright.sync_api import Locator
+
 from pages.base_page import BasePage
 
 
 class ExamplePage(BasePage):
-    """Описание Page Object."""
+    """https://demoqa.com/example."""
 
-    # --- Локаторы (константы класса) ---
-    INPUT_NAME = "#name"
-    BUTTON_SUBMIT = "#submit"
+    path = "/example"
 
-    def __init__(self, page: Page) -> None:
-        super().__init__(page)
-
-    def open(self) -> "ExamplePage":
-        """Открыть страницу."""
-        return super().open("/example")
-
-    # --- Свойства (геттеры локаторов) ---
     @property
     def name_field(self) -> Locator:
-        return self.page.locator(self.INPUT_NAME)
+        return self.page.get_by_placeholder("Full Name")
 
-    # --- Действия ---
-    def fill_name(self, name: str) -> "ExamplePage":
-        """Заполнить поле имени."""
-        self.fill(self.name_field, name)
+    @property
+    def output(self) -> Locator:
+        return self.page.locator("#output")
+
+    def fill_name(self, name: str) -> Self:
+        self.name_field.fill(name)
         return self
-
-    # --- Валидация ---
-    def get_output_name(self) -> str:
-        """Получить имя из результата."""
-        return self.get_text(self.page.locator("#output"))
 ```
 
-### Порядок секций в Page Object:
-1. Docstring модуля
-2. Импорты
-3. Локаторы (константы)
-4. `__init__`
-5. `open`
-6. Свойства (`@property`) — геттеры локаторов
-7. Действия (методы взаимодействия)
-8. Валидация (методы проверки)
+### Page Object rules
+- `BasePage` provides only `page`, `path`, `open()` (navigation plus a wait for the app shell, raising `SiteUnavailableError`) and `navigate()` (navigation only); a subclass needs no `__init__` or `open()`
+  (override `open()` only when the page has to wait for its own element).
+- A Page Object holds **locators and scenarios**; assertions are made by the test via `expect(locator)`:
+  `expect` waits on its own, while «get the text / is it visible» methods return a DOM snapshot and cause races.
+- Locators by priority: `get_by_role` → `get_by_label` / `get_by_placeholder` / `get_by_text` → `#id` →
+  CSS. XPath and `nth-child` only when there is no other way, with a comment explaining why.
+- JS via `page.evaluate` only in exceptional cases; clicks and input only through Playwright actions
+  (no `force=True` or `dispatch_event`: they bypass the actionability checks Playwright exists for).
 
-## 4. Структура теста
+## 4. Test structure
 
 ```python
 @pytest.mark.smoke
-def test_descriptive_name(self, page):
-    """TC-XXX: Описание тест-кейса."""
-    # Arrange
+def test_descriptive_name(self, page: Page) -> None:
+    """What the test checks, in one sentence."""
     page_object = PageObject(page).open()
 
-    # Act
     page_object.perform_action()
 
-    # Assert
-    assert condition, "Понятное сообщение об ошибке на русском"
+    expect(page_object.output).to_have_text("Expected text")
 ```
 
-### Правила тестов:
-- Каждый тест — независимый и идемпотентный
-- Структура: **Arrange → Act → Assert**
-- Assert-сообщения — на русском, чётко описывают проблему
-- Маркировка: `@pytest.mark.smoke`, `@pytest.mark.regression`, `@pytest.mark.ui`
+### Test rules
+- Every test is independent and idempotent; data comes from the `TestData` factories, files from `tmp_path`
+- Structure: **Arrange → Act → Assert**
+- Expected text is exact (`to_have_text`, `EXPECTED_MESSAGES`), not «non-empty»; no `if` or loops in a test body
+- Negative checks use `to_be_hidden()` / `to_have_count(0)`: they pass at once when the element is absent
+- Identical scenarios use `@pytest.mark.parametrize` with readable `ids`
+- Markers: `smoke` (critical path), `regression`, `ui`, `slow`, `api`; an unregistered marker is an error
+- Allure: `pytestmark = allure.feature(...)` in the module, `allure.story(...)` on the class. Smoke tests get `critical` severity automatically (`conftest.py`)
+- Never log credentials or tokens in Allure: open steps with `with allure.step(...)` instead of `@allure.step` on methods that take a password or token
 
-## 5. Импорты
+## 5. Imports
 
-Порядок (по PEP 8):
-1. Стандартная библиотека
-2. Сторонние пакеты
-3. Локальные модули
+Order (PEP 8):
+1. Standard library
+2. Third-party packages
+3. Local modules
 
 ```python
 import os
@@ -112,72 +103,68 @@ from config.settings import Settings
 
 ## 6. Docstrings
 
-- Все публичные классы и методы — обязательно
-- Формат: Google-style
+- Public classes — required; methods — when the name does not explain the behaviour
+- Format: Google style
 
 ```python
-def fill_form(self, name: str, email: str) -> "TextBoxPage":
-    """Заполнить форму.
+def fill_form(self, name: str, email: str) -> Self:
+    """Fill in the form.
 
     Args:
-        name: Полное имя пользователя.
-        email: Email пользователя.
-
-    Returns:
-        Экземпляр TextBoxPage для chaining.
+        name: The user's full name.
+        email: The user's email.
     """
 ```
 
 ## 7. Type Hints
 
-- Обязательны для всех публичных методов
-- Возвращаемый тип `-> "ClassName"` для method chaining
-- `Optional[str]` вместо `str | None`
+- Required for all public methods
+- Return type `-> Self` for method chaining
+- Modern syntax: `str | None`, `list[str]`
 
-## 8. Обработка ожиданий
+## 8. Waiting
 
-- **Запрещено:** `time.sleep()`
-- **Рекомендуется:** `locator.wait_for()`, `page.wait_for_selector()`, `expect()`
-- Таймауты — из `Settings`, не хардкод
+- **Forbidden:** `time.sleep()`, `page.wait_for_timeout()`, `wait_for_load_state("networkidle")`
+- **Recommended:** `expect()` and the auto-waiting of Playwright actions
+- The default timeout is set in `Settings` and the fixtures; a page's own delay (5 s) is a named constant
 
-## 9. Git-коммиты
+## 9. Git commits
 
-### Формат:
+### Format:
 ```
-<тип>(<область>): <описание>
+<type>(<scope>): <description>
 ```
 
-### Типы:
-| Тип        | Назначение                          |
+### Types:
+| Type       | Purpose                             |
 |------------|-------------------------------------|
-| `feat`     | Новая функциональность              |
-| `fix`      | Исправление бага                    |
-| `docs`     | Документация                        |
-| `style`    | Форматирование (без изменения логики)|
-| `refactor` | Рефакторинг                         |
-| `test`     | Добавление / изменение тестов       |
-| `chore`    | Обслуживание, зависимости, CI       |
+| `feat`     | New functionality                   |
+| `fix`      | Bug fix                             |
+| `docs`     | Documentation                       |
+| `style`    | Formatting (no logic change)        |
+| `refactor` | Refactoring                         |
+| `test`     | Adding / changing tests             |
+| `chore`    | Maintenance, dependencies, CI       |
 
-### Примеры:
+### Examples:
 ```
-feat(pages): добавить TextBoxPage с методами заполнения формы
-test(elements): добавить smoke-тесты для TextBox
-docs(project): создать тест-план и тест-кейсы
-fix(conftest): исправить скриншот при падении теста
-chore(deps): обновить playwright до 1.42.0
+feat(pages): add PracticeFormPage
+test(elements): assert exact result texts in Text Box
+docs(project): update the test plan
+fix(conftest): attach the trace when a test fails
+chore(deps): bump playwright to 1.66.1
 ```
 
-### Правила:
-- Описание на русском языке
-- Первая буква описания — строчная
-- Без точки в конце
-- Максимум 72 символа в первой строке
+### Rules:
+- The description is in English, in the imperative mood (`add`, `fix`, `replace`)
+- The commit body explains why the change is made, not what changed
+- No trailing period
+- At most 72 characters in the first line
 
-## 10. Ветвление Git
+## 10. Git branching
 
-| Ветка           | Назначение              |
+| Branch          | Purpose                 |
 |-----------------|-------------------------|
-| `main`          | Стабильная версия       |
-| `develop`       | Разработка              |
-| `feature/<имя>` | Новая функциональность  |
-| `fix/<имя>`     | Исправление             |
+| `main`          | Stable version          |
+| `feature/<name>`| New functionality       |
+| `fix/<name>`    | Fix                     |

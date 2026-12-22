@@ -1,11 +1,10 @@
-"""Pydantic-схемы ответов Book Store API.
+"""Pydantic schemas of Book Store API responses.
 
-Ответ, не совпадающий со схемой (нет поля, другой тип), падает на
-`model_validate` — так контракт API проверяется отдельно от бизнес-логики.
+A response that does not match the schema (missing field, wrong type) fails in
+`model_validate`, so the API contract is checked separately from business logic.
 """
 
 from datetime import datetime
-from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -25,24 +24,24 @@ class Book(BaseModel):
 
 
 class BookList(BaseModel):
-    books: List[Book]
+    books: list[Book]
 
 
 class CreatedUser(BaseModel):
     userID: str
     username: str
-    books: List[Book]
+    books: list[Book]
 
 
 class UserProfile(BaseModel):
     userId: str
     username: str
-    books: List[Book]
+    books: list[Book]
 
 
 class Token(BaseModel):
-    token: Optional[str]
-    expires: Optional[datetime]
+    token: str | None
+    expires: datetime | None
     status: str
     result: str
 

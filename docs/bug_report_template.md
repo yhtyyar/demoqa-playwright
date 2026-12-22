@@ -1,55 +1,55 @@
-# Шаблон баг-репорта
+# Bug report template
 
 ## Summary
 
-[Краткое описание проблемы]
+[A short description of the problem]
 
-## Описание
+## Description
 
-[Подробное описание проблемы]
+[A detailed description of the problem]
 
-## Окружение
+## Environment
 
 - **OS:** Windows 11 / macOS / Linux
 - **Browser:** Chrome 120 / Firefox 121
 - **URL:** `https://demoqa.com/[page]`
-- **Версия автотеста:** [commit hash]
+- **Test suite version:** [commit hash]
 
 ## Steps to Reproduce
 
-1. Шаг 1
-2. Шаг 2
-3. Шаг 3
+1. Step 1
+2. Step 2
+3. Step 3
 
 ## Expected Result
 
-[Что должно произойти]
+[What should happen]
 
 ## Actual Result
 
-[Что произошло фактически]
+[What actually happened]
 
 ## Severity
 
-- [ ] **Critical** — блокирует тестирование
-- [ ] **Major** — серьёзная функциональная ошибка
-- [ ] **Minor** — косметическая / некритичная
-- [ ] **Trivial** — опечатка, стиль
+- [ ] **Critical** — blocks testing
+- [ ] **Major** — a serious functional error
+- [ ] **Minor** — cosmetic / non-critical
+- [ ] **Trivial** — a typo, styling
 
-## Приоритет
+## Priority
 
-- [ ] **P0** — Немедленно
-- [ ] **P1** — Высокий
-- [ ] **P2** — Средний
-- [ ] **P3** — Низкий
+- [ ] **P0** — Immediate
+- [ ] **P1** — High
+- [ ] **P2** — Medium
+- [ ] **P3** — Low
 
-## Вложения
+## Attachments
 
-- [ ] Скриншот
-- [ ] Видео
-- [ ] Логи
-- [ ] HAR-файл
+- [ ] Screenshot
+- [ ] Video
+- [ ] Logs
+- [ ] HAR file
 
-## Дополнительно
+## Additional information
 
-[Любая дополнительная информация]
+[Any other information]

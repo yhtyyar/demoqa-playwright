@@ -1,37 +1,44 @@
-"""Страница Profile приложения Book Store."""
+"""Profile page (Book Store): the user's book collection."""
+
+from typing import Self
 
 import allure
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Locator
 
 from pages.base_page import BasePage
 
 
 class ProfilePage(BasePage):
-    """Page Object для https://demoqa.com/profile."""
+    """https://demoqa.com/profile."""
 
-    USER_NAME = "#userName-value"
-    BOOK_ROWS = ".rt-tbody .rt-tr-group, table tbody tr"
-    MODAL_OK = "#closeSmallModal-ok"
+    path = "/profile"
 
-    def __init__(self, page: Page) -> None:
-        super().__init__(page)
-
-    @allure.step("UI: открыть профиль")
-    def open(self) -> "ProfilePage":
-        super().open("/profile")
-        return self
+    @allure.step("UI: open the profile")
+    def open(self) -> Self:
+        return super().open()
 
     @property
     def user_name(self) -> Locator:
-        return self.page.locator(self.USER_NAME)
+        return self.page.locator("#userName-value")
+
+    @property
+    def guest_notice(self) -> Locator:
+        """What a visitor without a session sees instead of the profile."""
+        return self.page.get_by_text("you are not logged into the Book Store")
+
+    @property
+    def logout_button(self) -> Locator:
+        return self.page.get_by_role("button", name="Logout")
 
     def book_link(self, title: str) -> Locator:
         return self.page.get_by_role("link", name=title, exact=True)
 
-    @allure.step("UI: удалить книгу {isbn} из коллекции")
-    def delete_book(self, isbn: str) -> "ProfilePage":
-        self.click(self.page.locator(f"#delete-record-{isbn}"))
-        # После подтверждения в модалке demoqa показывает alert «Book deleted.»
+    @allure.step("UI: delete book {isbn} from the profile")
+    def delete_book(self, isbn: str) -> Self:
+        self.page.locator(f"#delete-record-{isbn}").click()
+        # Confirming in the demoqa modal ends with the alert «Book deleted.»: the handler accepts it,
+        # and expect_event guarantees the dialog really appeared.
         self.page.once("dialog", lambda dialog: dialog.accept())
-        self.click(self.page.locator(self.MODAL_OK))
+        with self.page.expect_event("dialog"):
+            self.page.locator("#closeSmallModal-ok").click()
         return self

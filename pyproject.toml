@@ -1,6 +1,40 @@
-[tool.black]
+[tool.ruff]
 line-length = 120
-target-version = ["py311"]
-# Prevent black from reformatting multiline strings inside function calls.
-# Without this, black 24.3.0 and newer versions disagree on evaluate("""...""") style.
-skip-magic-trailing-comma = false
+target-version = "py311"
+extend-exclude = [".venv", "reports"]
+
+[tool.ruff.lint]
+# E/F/W — pycodestyle and pyflakes, I — isort, B — bugbear, UP — pyupgrade,
+# SIM — simplifications, PT — pytest style, C4 — comprehensions
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "PT", "C4"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["api", "config", "pages", "utils"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["api", "config", "pages", "utils", "tests", "conftest.py"]
+
+# allure-pytest is untyped: decorators and the dynamic API are flagged as untyped
+[[tool.mypy.overrides]]
+module = ["tests.*", "conftest", "pages.book_store.*", "api.*"]
+disallow_untyped_calls = false
+disallow_untyped_decorators = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# --tb=short: the default long traceback prints the arguments of every frame, i.e. the api_user fixture
+# with its password and token, straight into the Allure report of a failed test.
+addopts = "-ra --strict-markers --strict-config --tb=short --alluredir=reports/allure-results --clean-alluredir"
+xfail_strict = true
+# Without log_level the root logger passes only WARNING, and page info logs are empty in a failure report.
+log_level = "INFO"
+markers = [
+    "smoke: critical path, runs on every PR",
+    "regression: core functionality, runs on main on all browsers",
+    "ui: element display checks",
+    "slow: tests with real page delays (Dynamic Properties, Timer Alert)",
+    "api: Book Store API without a browser",
+]

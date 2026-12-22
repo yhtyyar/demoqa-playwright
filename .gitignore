@@ -52,7 +52,7 @@ htmlcov/
 .coverage.*
 coverage.xml
 
-# Allure (raw results и сгенерированный HTML — только .gitkeep остаётся)
+# Allure (raw results and generated HTML; only .gitkeep stays)
 reports/allure-results/*
 !reports/allure-results/.gitkeep
 /allure-results/
@@ -60,3 +60,7 @@ reports/allure-results/*
 
 # Logs
 *.log
+
+# Tooling caches
+.mypy_cache/
+.ruff_cache/

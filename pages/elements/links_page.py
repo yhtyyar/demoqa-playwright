@@ -1,99 +1,35 @@
-"""Страница Links — проверка ссылок и API-статусов."""
+"""Links page: plain links and links that make an API request."""
 
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Locator, Page, Response
 
 from pages.base_page import BasePage
 
 
 class LinksPage(BasePage):
-    """Page Object для страницы https://demoqa.com/links.
+    """https://demoqa.com/links.
 
-    Две группы ссылок:
-    1. Навигационные — открывают https://demoqa.com в новой вкладке.
-    2. API-ссылки — делают fetch-запрос и показывают HTTP-статус в #linkResponse.
+    Two groups of links: «Home» opens demoqa.com in a new tab; the others make
+    an API request whose response the page shows in `#linkResponse`.
     """
 
-    LINK_HOME_SIMPLE = "#simpleLink"
-    LINK_HOME_DYNAMIC = "#dynamicLink"
-
-    LINK_CREATED = "#created"
-    LINK_NO_CONTENT = "#no-content"
-    LINK_MOVED = "#moved"
-    LINK_BAD_REQUEST = "#bad-request"
-    LINK_UNAUTHORIZED = "#unauthorized"
-    LINK_FORBIDDEN = "#forbidden"
-    LINK_NOT_FOUND = "#invalid-url"
-
-    RESPONSE_TEXT = "#linkResponse"
-
-    EXPECTED_STATUS = {
-        "created": 201,
-        "no-content": 204,
-        "moved": 301,
-        "bad-request": 400,
-        "unauthorized": 401,
-        "forbidden": 403,
-        "invalid-url": 404,
-    }
-
-    def __init__(self, page: Page) -> None:
-        super().__init__(page)
-
-    def open(self) -> "LinksPage":
-        """Открыть страницу Links."""
-        super().open("/links")
-        return self
+    path = "/links"
 
     @property
-    def response_text(self) -> Locator:
-        """Блок с ответом от API-ссылки."""
-        return self.page.locator(self.RESPONSE_TEXT)
+    def home_link(self) -> Locator:
+        return self.page.locator("#simpleLink")
 
-    def click_api_link(self, link_id: str) -> "LinksPage":
-        """Кликнуть по API-ссылке и дождаться ответа.
+    @property
+    def response_message(self) -> Locator:
+        return self.page.locator("#linkResponse")
 
-        Args:
-            link_id: Значение атрибута id ссылки (например, 'created').
+    def open_home_in_new_tab(self) -> Page:
+        """Click Home and return the opened tab (closed by the context fixture)."""
+        with self.page.context.expect_page() as new_page:
+            self.home_link.click()
+        return new_page.value
 
-        Returns:
-            Экземпляр LinksPage для chaining.
-        """
-        self.click(self.page.locator(f"#{link_id}"))
-        expect(self.response_text).to_contain_text("responded with")
-        return self
-
-    def get_response_text(self) -> str:
-        """Получить текст последнего API-ответа.
-
-        Returns:
-            Текст из #linkResponse.
-        """
-        return self.get_text(self.response_text)
-
-    def get_response_status(self) -> int:
-        """Извлечь числовой HTTP-статус из текста ответа.
-
-        DemoQA возвращает текст вида 'Link has responded with staus 201 and status text Created'.
-
-        Returns:
-            Числовой HTTP-статус или 0 если распарсить не удалось.
-        """
-        text = self.get_response_text()
-        for part in text.split():
-            if part.isdigit():
-                return int(part)
-        return 0
-
-    def open_simple_link_in_new_tab(self) -> str:
-        """Кликнуть по простой ссылке и получить URL новой вкладки.
-
-        Returns:
-            URL открытой вкладки.
-        """
-        with self.page.context.expect_page() as new_page_info:
-            self.click(self.page.locator(self.LINK_HOME_SIMPLE))
-        new_page = new_page_info.value
-        new_page.wait_for_load_state("domcontentloaded")
-        url = new_page.url
-        new_page.close()
-        return url
+    def click_api_link(self, link_id: str) -> Response:
+        """Click the link and return the real HTTP response it triggered."""
+        with self.page.expect_response(lambda r: r.url.endswith(f"/{link_id}")) as response:
+            self.page.locator(f"#{link_id}").click()
+        return response.value

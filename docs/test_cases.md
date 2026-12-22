@@ -1,115 +1,118 @@
-# Тест-кейсы DemoQA
+# DemoQA test cases
 
-## TC-001: TextBox — Валидация формы с корректными данными
+Manual descriptions of the six core flows. The automated tests are not numbered: each one is named after
+the behaviour it checks (see `tests/`), and the pytest markers (`smoke`, `regression`) carry the priority.
 
-| Поле           | Значение                                              |
-|----------------|-------------------------------------------------------|
-| **ID**         | TC-001                                                |
-| **Приоритет**  | P0 (Smoke)                                            |
-| **Тип**        | Functional                                            |
-| **Предусловие**| Пользователь на странице `/text-box`                  |
+## TC-001: TextBox — submit the form with valid data
 
-### Шаги
+| Field            | Value                                                 |
+|------------------|-------------------------------------------------------|
+| **ID**           | TC-001                                                |
+| **Priority**     | P0 (Smoke)                                                |
+| **Type**         | Functional                                            |
+| **Precondition** | The user is on `/text-box` |
 
-1. Открыть страницу `https://demoqa.com/text-box`
-2. Ввести "John Doe" в поле "Full Name"
-3. Ввести "john@example.com" в поле "Email"
-4. Ввести "123 Main St" в поле "Current Address"
-5. Ввести "456 Oak Ave" в поле "Permanent Address"
-6. Нажать кнопку "Submit"
+### Steps
 
-### Ожидаемый результат
+1. Open `https://demoqa.com/text-box`
+2. Enter "John Doe" in "Full Name"
+3. Enter "john@example.com" in "Email"
+4. Enter "123 Main St" in "Current Address"
+5. Enter "456 Oak Ave" in "Permanent Address"
+6. Click "Submit"
 
-- Появляется блок с подтверждением
-- Отображаются все введённые данные
-- Текст в блоке соответствует введённым значениям
+### Expected result
 
----
-
-## TC-002: CheckBox — Выбор и валидация чекбоксов
-
-| Поле           | Значение                                              |
-|----------------|-------------------------------------------------------|
-| **ID**         | TC-002                                                |
-| **Приоритет**  | P1 (Regression)                                       |
-| **Тип**        | Functional                                            |
-| **Предусловие**| Пользователь на странице `/checkbox`                  |
-
-### Шаги
-
-1. Открыть страницу `/checkbox`
-2. Нажать кнопку "Expand All"
-3. Отметить чекбокс "Notes"
-
-### Ожидаемый результат
-
-- Чекбокс "Notes" активен
-- В блоке результата отображается "notes"
+- A confirmation block appears
+- All the entered data is shown
+- The text in the block matches the entered values
 
 ---
 
-## TC-003: RadioButton — Выбор радиокнопки "Impressive"
+## TC-002: CheckBox — select and verify checkboxes
 
-| Поле           | Значение                                              |
-|----------------|-------------------------------------------------------|
-| **ID**         | TC-003                                                |
-| **Приоритет**  | P0 (Smoke)                                            |
-| **Тип**        | Functional                                            |
-| **Предусловие**| Пользователь на странице `/radio-button`              |
+| Field            | Value                                                 |
+|------------------|-------------------------------------------------------|
+| **ID**           | TC-002                                                |
+| **Priority**     | P1 (Regression)                                                |
+| **Type**         | Functional                                            |
+| **Precondition** | The user is on `/checkbox` |
 
-### Шаги
+### Steps
 
-1. Открыть страницу `/radio-button`
-2. Выбрать опцию "Impressive"
+1. Open `/checkbox`
+2. Click "Expand All"
+3. Check "Notes"
 
-### Ожидаемый результат
+### Expected result
 
-- Радиокнопка активна
-- Появляется текст: "Impressive"
-
----
-
-## TC-004: WebTables — Добавление записи в таблицу
-
-| Поле           | Значение                                              |
-|----------------|-------------------------------------------------------|
-| **ID**         | TC-004                                                |
-| **Приоритет**  | P1 (Regression)                                       |
-| **Тип**        | Functional                                            |
-| **Предусловие**| Пользователь на странице `/webtables`                 |
-
-### Шаги
-
-1. Открыть страницу `/webtables`
-2. Нажать кнопку "Add"
-3. Заполнить форму: First Name, Last Name, Email, Age, Salary, Department
-4. Нажать "Submit"
-
-### Ожидаемый результат
-
-- Новая запись отображается в таблице
-- Данные соответствуют введённым
-- Количество строк увеличилось на 1
+- The "Notes" checkbox is checked
+- The result block shows "notes"
 
 ---
 
-## TC-005: Buttons — Проверка всех типов кликов
+## TC-003: RadioButton — select "Impressive"
 
-| Поле           | Значение                                              |
-|----------------|-------------------------------------------------------|
-| **ID**         | TC-005                                                |
-| **Приоритет**  | P0 (Smoke)                                            |
-| **Тип**        | Functional                                            |
-| **Предусловие**| Пользователь на странице `/buttons`                   |
+| Field            | Value                                                 |
+|------------------|-------------------------------------------------------|
+| **ID**           | TC-003                                                |
+| **Priority**     | P0 (Smoke)                                                |
+| **Type**         | Functional                                            |
+| **Precondition** | The user is on `/radio-button` |
 
-### Шаги
+### Steps
 
-1. Открыть страницу `/buttons`
-2. Нажать кнопку "Click Me" → проверить сообщение
-3. Двойной клик по "Double Click Me" → проверить сообщение
-4. Правый клик по "Right Click Me" → проверить сообщение
+1. Open `/radio-button`
+2. Select the "Impressive" option
 
-### Ожидаемый результат
+### Expected result
+
+- The radio button is selected
+- The text "Impressive" appears
+
+---
+
+## TC-004: WebTables — add a record to the table
+
+| Field            | Value                                                 |
+|------------------|-------------------------------------------------------|
+| **ID**           | TC-004                                                |
+| **Priority**     | P1 (Regression)                                                |
+| **Type**         | Functional                                            |
+| **Precondition** | The user is on `/webtables` |
+
+### Steps
+
+1. Open `/webtables`
+2. Click "Add"
+3. Fill in the form: First Name, Last Name, Email, Age, Salary, Department
+4. Click "Submit"
+
+### Expected result
+
+- The new record is shown in the table
+- The data matches what was entered
+- The number of rows increased by 1
+
+---
+
+## TC-005: Buttons — check every kind of click
+
+| Field            | Value                                                 |
+|------------------|-------------------------------------------------------|
+| **ID**           | TC-005                                                |
+| **Priority**     | P0 (Smoke)                                                |
+| **Type**         | Functional                                            |
+| **Precondition** | The user is on `/buttons` |
+
+### Steps
+
+1. Open `/buttons`
+2. Click "Click Me" → check the message
+3. Double-click "Double Click Me" → check the message
+4. Right-click "Right Click Me" → check the message
+
+### Expected result
 
 - **Click Me:** "You have done a dynamic click"
 - **Double Click Me:** "You have done a double click"
@@ -117,24 +120,24 @@
 
 ---
 
-## TC-006: Practice Form — Заполнение формы
+## TC-006: Practice Form — fill in the form
 
-| Поле           | Значение                                              |
-|----------------|-------------------------------------------------------|
-| **ID**         | TC-006                                                |
-| **Приоритет**  | P1 (Regression)                                       |
-| **Тип**        | Functional                                            |
-| **Предусловие**| Пользователь на странице `/automation-practice-form`  |
+| Field            | Value                                                 |
+|------------------|-------------------------------------------------------|
+| **ID**           | TC-006                                                |
+| **Priority**     | P1 (Regression)                                                |
+| **Type**         | Functional                                            |
+| **Precondition** | The user is on `/automation-practice-form` |
 
-### Шаги
+### Steps
 
-1. Открыть страницу Practice Form
-2. Заполнить First Name, Last Name, Email, Mobile
-3. Выбрать пол
-4. Ввести адрес
-5. Нажать Submit
+1. Open the Practice Form page
+2. Fill in First Name, Last Name, Email, Mobile
+3. Select a gender
+4. Enter an address
+5. Click Submit
 
-### Ожидаемый результат
+### Expected result
 
-- Появляется модальное окно с результатами
-- Данные соответствуют введённым
+- A modal window with the results appears
+- The data matches what was entered
