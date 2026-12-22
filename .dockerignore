@@ -17,11 +17,8 @@ env/
 *.swo
 
 # Reports (будут монтироваться как volume)
-reports/html/
-reports/xml/
-reports/screenshots/
-reports/allure/
-reports/*.log
+reports/*
+!reports/.gitkeep
 
 # OS
 .DS_Store
@@ -37,4 +34,6 @@ docs/
 
 # Cache
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .cache/
