@@ -72,13 +72,13 @@ class TestAccount:
         assert user.username == creds["username"], f"username в ответе: {user.username}"
 
     @pytest.mark.parametrize(
-        "password",
+        "weak",
         ["Aa1!", "Password!", "Passw0rdX", "passw0rd!", "PASSW0RD!"],
         ids=["too_short", "no_digit", "no_special_char", "no_uppercase", "no_lowercase"],
     )
-    def test_weak_password_is_rejected(self, bookstore: BookStoreClient, password: str) -> None:
+    def test_weak_password_is_rejected(self, bookstore: BookStoreClient, weak: str) -> None:
         username = TestData.bookstore_credentials()["username"]
-        assert_error(bookstore.create_user(username, password), 400, "1300")
+        assert_error(bookstore.create_user(username, weak), 400, "1300")
 
     def test_empty_credentials_are_rejected(self, bookstore: BookStoreClient) -> None:
         assert_error(bookstore.create_user("", ""), 400, "1200")
