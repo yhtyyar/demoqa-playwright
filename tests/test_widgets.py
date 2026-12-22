@@ -129,19 +129,30 @@ class TestProgressBar:
         expect(progress.start_stop_button).to_have_text("Start")
 
     @pytest.mark.regression
-    def test_stop_pauses_the_bar_and_start_resumes_it(self, page: Page) -> None:
+    def test_stopped_bar_holds_its_value_and_start_resumes_it(self, page: Page) -> None:
+        """The page clock is faked, so time moves only when the test says so: no real waiting, no race."""
         progress = ProgressBarPage(page).open()
+        page.clock.install()
 
         progress.start_stop_button.click()
+        # The interval is created by the click handler: advance the clock only after the page switched to "Stop".
+        expect(progress.start_stop_button).to_have_text("Stop")
+        page.clock.run_for(2000)
         expect(progress.bar).not_to_have_attribute("aria-valuenow", "0")
         progress.start_stop_button.click()
+        paused_at = progress.bar.get_attribute("aria-valuenow")
+        assert paused_at, "The bar has no value"
+
+        page.clock.run_for(5000)
 
         expect(progress.start_stop_button).to_have_text("Start")
-        expect(progress.bar).not_to_have_attribute("aria-valuenow", "100")
+        expect(progress.bar).to_have_attribute("aria-valuenow", paused_at)
 
         progress.start_stop_button.click()
-
         expect(progress.start_stop_button).to_have_text("Stop")
+        page.clock.run_for(2000)
+
+        expect(progress.bar).not_to_have_attribute("aria-valuenow", paused_at)
 
     @pytest.mark.regression
     @pytest.mark.slow
