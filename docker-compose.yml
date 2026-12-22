@@ -1,104 +1,39 @@
+# Запуск: docker compose run --rm <сервис>. Результаты — в ./reports на хосте
+# (Allure: reports/allure-results, `allure serve reports/allure-results`).
+# BASE_URL, HEADLESS, TIMEOUT и т. д. задаёт Dockerfile; здесь переопределяется только BROWSER.
+x-tests: &tests
+  build: .
+  volumes:
+    - ./reports:/app/reports
+
 services:
-  # --- Smoke-тесты (быстрая проверка) ---
+  # Быстрая проверка критического пути (Chromium)
   smoke:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: demoqa-smoke
+    <<: *tests
     environment:
-      - BASE_URL=https://demoqa.com
-      - BROWSER=chromium
-      - HEADLESS=true
-      - TIMEOUT=30000
-      - SCREENSHOT_ON_FAIL=true
-    volumes:
-      - ./reports:/app/reports
-    command: [
-      "-m", "smoke",
-      "--html=reports/html/smoke-report.html",
-      "--self-contained-html",
-      "-v"
-    ]
+      BROWSER: chromium
+    command: ["-m", "smoke", "-v"]
 
-  # --- Regression-тесты (полный набор) ---
-  regression:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: demoqa-regression
-    environment:
-      - BASE_URL=https://demoqa.com
-      - BROWSER=chromium
-      - HEADLESS=true
-      - TIMEOUT=30000
-      - SCREENSHOT_ON_FAIL=true
-    volumes:
-      - ./reports:/app/reports
-    command: [
-      "--html=reports/html/regression-report.html",
-      "--self-contained-html",
-      "-v"
-    ]
+  # API Book Store без браузера
+  api:
+    <<: *tests
+    command: ["-m", "api", "-v"]
 
-  # ─────────────────────────────────────────────
-  # Движок Blink (Chromium) — Google Chrome, Яндекс Браузер, Edge
-  # ─────────────────────────────────────────────
+  # Полный UI-набор по движкам: Blink (Chrome, Edge, Яндекс), Gecko (Firefox), WebKit (Safari)
   tests-chromium:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: demoqa-chromium
+    <<: *tests
     environment:
-      - BASE_URL=https://demoqa.com
-      - BROWSER=chromium
-      - HEADLESS=true
-      - SCREENSHOT_ON_FAIL=true
-    volumes:
-      - ./reports:/app/reports
-    command: [
-      "--html=reports/html/chromium-report.html",
-      "--self-contained-html",
-      "-v"
-    ]
+      BROWSER: chromium
+    command: ["-m", "not api", "-n", "2", "--dist", "loadfile", "-v"]
 
-  # ─────────────────────────────────────────────
-  # Движок Gecko — Mozilla Firefox
-  # ─────────────────────────────────────────────
   tests-firefox:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: demoqa-firefox
+    <<: *tests
     environment:
-      - BASE_URL=https://demoqa.com
-      - BROWSER=firefox
-      - HEADLESS=true
-      - SCREENSHOT_ON_FAIL=true
-    volumes:
-      - ./reports:/app/reports
-    command: [
-      "--html=reports/html/firefox-report.html",
-      "--self-contained-html",
-      "-v"
-    ]
+      BROWSER: firefox
+    command: ["-m", "not api", "-n", "2", "--dist", "loadfile", "-v"]
 
-  # ─────────────────────────────────────────────
-  # Движок WebKit — Safari (macOS / iOS)
-  # ─────────────────────────────────────────────
   tests-webkit:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: demoqa-webkit
+    <<: *tests
     environment:
-      - BASE_URL=https://demoqa.com
-      - BROWSER=webkit
-      - HEADLESS=true
-      - SCREENSHOT_ON_FAIL=true
-    volumes:
-      - ./reports:/app/reports
-    command: [
-      "--html=reports/html/webkit-report.html",
-      "--self-contained-html",
-      "-v"
-    ]
+      BROWSER: webkit
+    command: ["-m", "not api", "-n", "2", "--dist", "loadfile", "-v"]
