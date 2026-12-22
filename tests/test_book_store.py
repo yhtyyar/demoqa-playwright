@@ -9,6 +9,7 @@ from playwright.sync_api import BrowserContext, Page, expect
 from api.bookstore_client import BookStoreClient
 from api.models import Book, BookList, UserProfile
 from config.settings import Settings
+from pages.book_store.login_page import LoginPage
 from pages.book_store.profile_page import ProfilePage
 
 pytestmark = allure.feature("Book Store: API + UI")
@@ -16,17 +17,16 @@ pytestmark = allure.feature("Book Store: API + UI")
 
 @pytest.fixture
 def book(bookstore: BookStoreClient) -> Book:
-    return BookList.model_validate(bookstore.get_books().json()).books[0]
+    resp = bookstore.get_books()
+    assert resp.status == 200, f"GET /Books: {resp.status} {resp.text()}"
+    return BookList.model_validate(resp.json()).books[0]
 
 
 class TestBookStoreHybrid:
     @pytest.mark.smoke
     def test_login_form_opens_profile(self, page: Page, api_user: dict[str, Any]) -> None:
         """Единственный тест, который логинится через форму: остальные берут сессию из API."""
-        page.goto(f"{Settings.BASE_URL}/login", wait_until="domcontentloaded")
-        page.locator("#userName").fill(api_user["username"])
-        page.locator("#password").fill(api_user["password"])
-        page.locator("#login").click()
+        LoginPage(page).open().login(api_user["username"], api_user["password"])
 
         expect(page).to_have_url(f"{Settings.BASE_URL}/profile")
         expect(ProfilePage(page).user_name).to_have_text(api_user["username"])
