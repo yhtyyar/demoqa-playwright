@@ -2,9 +2,9 @@
 
 ## 1. Общие принципы
 
-- **Язык кода:** Python 3.9+
+- **Язык кода:** Python 3.11+
 - **Язык комментариев и документации:** русский
-- **Форматирование:** PEP 8, максимальная длина строки — 120 символов
+- **Форматирование и линтинг:** `ruff format` и `ruff check` (длина строки — 120), типы — `mypy` (strict)
 - **Именование файлов:** `snake_case.py`
 
 ## 2. Именование
@@ -25,72 +25,62 @@
 ```python
 """Краткое описание страницы."""
 
-from playwright.sync_api import Page, Locator
+from typing import Self
+
+from playwright.sync_api import Locator
+
 from pages.base_page import BasePage
 
 
 class ExamplePage(BasePage):
-    """Описание Page Object."""
+    """https://demoqa.com/example."""
 
-    # --- Локаторы (константы класса) ---
-    INPUT_NAME = "#name"
-    BUTTON_SUBMIT = "#submit"
+    path = "/example"
 
-    def __init__(self, page: Page) -> None:
-        super().__init__(page)
-
-    def open(self) -> "ExamplePage":
-        """Открыть страницу."""
-        return super().open("/example")
-
-    # --- Свойства (геттеры локаторов) ---
     @property
     def name_field(self) -> Locator:
-        return self.page.locator(self.INPUT_NAME)
+        return self.page.get_by_placeholder("Full Name")
 
-    # --- Действия ---
-    def fill_name(self, name: str) -> "ExamplePage":
-        """Заполнить поле имени."""
-        self.fill(self.name_field, name)
+    @property
+    def output(self) -> Locator:
+        return self.page.locator("#output")
+
+    def fill_name(self, name: str) -> Self:
+        self.name_field.fill(name)
         return self
-
-    # --- Валидация ---
-    def get_output_name(self) -> str:
-        """Получить имя из результата."""
-        return self.get_text(self.page.locator("#output"))
 ```
 
-### Порядок секций в Page Object:
-1. Docstring модуля
-2. Импорты
-3. Локаторы (константы)
-4. `__init__`
-5. `open`
-6. Свойства (`@property`) — геттеры локаторов
-7. Действия (методы взаимодействия)
-8. Валидация (методы проверки)
+### Правила Page Object
+- `BasePage` даёт только `page`, `path` и `open()`; `__init__` и `open()` в наследнике не нужны
+  (`open()` переопределяют, только если странице нужно дождаться своего элемента).
+- Page Object хранит **локаторы и сценарии**, а проверки делает тест через `expect(locator)`:
+  `expect` ждёт сам, а методы «получить текст / видим ли элемент» возвращают снимок DOM и дают гонки.
+- Локаторы — по приоритету: `get_by_role` → `get_by_label` / `get_by_placeholder` / `get_by_text` → `#id` →
+  CSS. XPath и `nth-child` — только когда иначе нельзя, с комментарием почему.
+- JS через `page.evaluate` — в исключительных случаях; клики и ввод — только через действия Playwright
+  (без `force=True` и `dispatch_event`: они обходят проверки доступности, ради которых Playwright нужен).
 
 ## 4. Структура теста
 
 ```python
 @pytest.mark.smoke
-def test_descriptive_name(self, page):
+def test_descriptive_name(self, page: Page) -> None:
     """TC-XXX: Описание тест-кейса."""
-    # Arrange
     page_object = PageObject(page).open()
 
-    # Act
     page_object.perform_action()
 
-    # Assert
-    assert condition, "Понятное сообщение об ошибке на русском"
+    expect(page_object.output).to_have_text("Ожидаемый текст")
 ```
 
-### Правила тестов:
-- Каждый тест — независимый и идемпотентный
+### Правила тестов
+- Каждый тест — независимый и идемпотентный; данные — из фабрик `TestData`, файлы — из `tmp_path`
 - Структура: **Arrange → Act → Assert**
-- Assert-сообщения — на русском, чётко описывают проблему
-- Маркировка: `@pytest.mark.smoke`, `@pytest.mark.regression`, `@pytest.mark.ui`
+- Ожидаемый текст — точный (`to_have_text`, `EXPECTED_MESSAGES`), а не «непусто»; без `if` и циклов в теле теста
+- Отрицательные проверки — `to_be_hidden()` / `to_have_count(0)`: они сразу проходят, когда элемента нет
+- Одинаковые сценарии — `@pytest.mark.parametrize` с понятными `ids`
+- Маркировка: `smoke` (критический путь), `regression`, `ui`, `slow`, `api`; незарегистрированный маркер — ошибка
+- Allure: `pytestmark = allure.feature(...)` в модуле, `allure.story(...)` на классе
 
 ## 5. Импорты
 
@@ -112,33 +102,30 @@ from config.settings import Settings
 
 ## 6. Docstrings
 
-- Все публичные классы и методы — обязательно
+- Публичные классы — обязательно; методы — если имя не объясняет поведение
 - Формат: Google-style
 
 ```python
-def fill_form(self, name: str, email: str) -> "TextBoxPage":
+def fill_form(self, name: str, email: str) -> Self:
     """Заполнить форму.
 
     Args:
         name: Полное имя пользователя.
         email: Email пользователя.
-
-    Returns:
-        Экземпляр TextBoxPage для chaining.
     """
 ```
 
 ## 7. Type Hints
 
 - Обязательны для всех публичных методов
-- Возвращаемый тип `-> "ClassName"` для method chaining
-- `Optional[str]` вместо `str | None`
+- Возвращаемый тип `-> Self` для method chaining
+- Современный синтаксис: `str | None`, `list[str]`
 
 ## 8. Обработка ожиданий
 
-- **Запрещено:** `time.sleep()`
-- **Рекомендуется:** `locator.wait_for()`, `page.wait_for_selector()`, `expect()`
-- Таймауты — из `Settings`, не хардкод
+- **Запрещено:** `time.sleep()`, `page.wait_for_timeout()`, `wait_for_load_state("networkidle")`
+- **Рекомендуется:** `expect()` и автоожидание действий Playwright
+- Таймаут по умолчанию задан в `Settings` и фикстурах; своя задержка страницы (5 с) — именованной константой
 
 ## 9. Git-коммиты
 
@@ -160,16 +147,16 @@ def fill_form(self, name: str, email: str) -> "TextBoxPage":
 
 ### Примеры:
 ```
-feat(pages): добавить TextBoxPage с методами заполнения формы
-test(elements): добавить smoke-тесты для TextBox
-docs(project): создать тест-план и тест-кейсы
-fix(conftest): исправить скриншот при падении теста
-chore(deps): обновить playwright до 1.42.0
+feat(pages): add PracticeFormPage
+test(elements): assert exact result texts in Text Box
+docs(project): update the test plan
+fix(conftest): attach the trace when a test fails
+chore(deps): bump playwright to 1.66.1
 ```
 
 ### Правила:
-- Описание на русском языке
-- Первая буква описания — строчная
+- Описание на английском языке, в повелительном наклонении (`add`, `fix`, `replace`)
+- Тело коммита объясняет, зачем изменение, а не что изменено
 - Без точки в конце
 - Максимум 72 символа в первой строке
 
@@ -178,6 +165,5 @@ chore(deps): обновить playwright до 1.42.0
 | Ветка           | Назначение              |
 |-----------------|-------------------------|
 | `main`          | Стабильная версия       |
-| `develop`       | Разработка              |
 | `feature/<имя>` | Новая функциональность  |
 | `fix/<имя>`     | Исправление             |

@@ -37,8 +37,9 @@
 3. Установить зависимости:
 
    ```bash
-   pip install -r requirements.txt
-   playwright install
+   pip install -r requirements-dev.txt   # runtime + ruff, mypy, pre-commit
+   playwright install chromium           # firefox и webkit — по необходимости
+   pre-commit install
    ```
 
 4. Скопировать `.env.example` в `.env` и настроить переменные:
@@ -55,8 +56,8 @@
 # Smoke-тесты
 docker compose run --rm smoke
 
-# Regression-тесты
-docker compose run --rm regression
+# Весь UI в Chromium
+docker compose run --rm tests-chromium
 
 # Конкретный браузер
 docker compose run --rm tests-firefox
@@ -71,8 +72,11 @@ pytest -m smoke
 # Все тесты
 pytest
 
-# С HTML-отчётом
-pytest --html=reports/html/report.html --self-contained-html
+# Параллельно и в другом браузере
+BROWSER=firefox pytest -m "not api" -n 2 --dist loadfile
+
+# Allure-отчёт локально (нужен Allure CLI)
+allure serve reports/allure-results
 
 # В headed-режиме (с GUI браузера)
 HEADLESS=false pytest
@@ -81,16 +85,16 @@ HEADLESS=false pytest
 ## Перед коммитом
 
 1. Убедиться, что smoke-тесты проходят (`docker compose run --rm smoke` или `pytest -m smoke`)
-2. Следовать [Руководству по стилю](STYLE_GUIDE.md)
-3. Использовать формат коммитов: `<тип>(<область>): <описание>`
+2. `ruff check . && ruff format --check . && mypy` (то же делает pre-commit и CI)
+3. Следовать [Руководству по стилю](STYLE_GUIDE.md)
+4. Использовать формат коммитов: `<тип>(<область>): <описание>`
 
 ## Добавление нового Page Object
 
 1. Создать файл в `pages/` или `pages/elements/`
-2. Наследовать от `BasePage`
-3. Определить локаторы как константы класса
-4. Реализовать `open()`, свойства, действия, валидацию
-5. Добавить тесты в `tests/`
+2. Наследовать от `BasePage` и задать `path`
+3. Описать локаторы свойствами (`get_by_role` и т. п.) и сценарии страницы; проверки — в тесте через `expect`
+4. Добавить тесты в `tests/`
 
 ## Добавление новых тестов
 

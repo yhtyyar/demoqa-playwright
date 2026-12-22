@@ -41,11 +41,10 @@
 
 ### 3.1 Требования
 
-- Python 3.9+
-- Playwright 1.42+
-- pytest 8.0+
-- pytest-html (HTML-отчёты)
-- allure-pytest (опционально)
+- Python 3.11+
+- Playwright 1.66, pytest 9
+- allure-pytest (отчёты), pytest-xdist (параллельный запуск), pytest-rerunfailures (повторы только в CI)
+- ruff и mypy (качество кода)
 
 ### 3.2 Кросс-браузерное тестирование
 
@@ -57,24 +56,24 @@
 | Gecko    | `firefox`     | Mozilla Firefox                               |
 | WebKit   | `webkit`      | Safari (macOS, iOS)                           |
 
-- **Основной движок:** Chromium (headless) — smoke и regression
-- **Дополнительные:** Firefox, WebKit — regression (nightly)
+- **Pull request:** smoke на Chromium + API
+- **main / ручной запуск:** весь UI на Chromium, Firefox и WebKit
 - **BROWSER_CHANNEL:** позволяет запустить реальный Chrome (`chrome`) или Edge (`msedge`)
 
 ### 3.3 Контейнеризация
 
-- **Docker:** образ на базе `mcr.microsoft.com/playwright/python:v1.42.0-jammy`
-- **Docker Compose:** сервисы для smoke, regression, матрица браузеров
+- **Docker:** образ на базе `mcr.microsoft.com/playwright/python:v1.66.1-noble`
+- **Docker Compose:** сервисы smoke, api и по одному на движок
 - **Изоляция:** тесты запускаются от непривилегированного пользователя
 - **Отчёты:** монтируются через volume на хост-машину
 
 ### 3.4 CI/CD
 
-- **GitHub Actions** — 5 jobs: Lint → Build → Smoke → Regression → Report
-- **Push / PR** → Lint + Build + Smoke
-- **Nightly (02:00 UTC)** → полный regression по матрице браузеров
-- **Manual dispatch** → настраиваемый маркер тестов
-- **Артефакты:** HTML-отчёты, JUnit XML, скриншоты (14 дней хранения)
+- **GitHub Actions:** lint (ruff, mypy) → API и UI (матрица браузеров) → публикация результатов и Allure-отчёта
+- **Pull request:** lint, сборка образа, API, smoke на Chromium
+- **Push в main / ручной запуск:** весь UI по трём движкам; в ручном запуске маркер задаётся вводом `marker`
+- **Артефакты:** JUnit XML, скриншоты и трейсы упавших тестов (14 дней)
+- **Allure-отчёт:** ветка `gh-pages` → GitHub Pages (результаты всех браузеров в одном отчёте)
 
 ## 4. Критерии входа / выхода
 
@@ -94,11 +93,11 @@
 
 | Риск                    | Вероятность | Митигация                              |
 |-------------------------|-------------|----------------------------------------|
-| Изменение селекторов    | Средняя     | CSS + XPath комбо, wait-стратегии      |
+| Изменение селекторов    | Средняя     | Ролевые локаторы и ARIA, автоожидание  |
 | Изменение title/текстов | Средняя     | Проверять URL и элементы, не title     |
 | CAPTCHA                 | Низкая      | Исключение из автоматизации            |
-| Нестабильность сети     | Средняя     | Retry-механизм, настраиваемые таймауты |
-| Рекламные баннеры       | Высокая     | Метод `remove_ads()` в BasePage        |
+| Нестабильность сети     | Средняя     | Повторы только в CI, каждый виден в Summary |
+| Рекламные баннеры       | Высокая     | Блокировка хостов в `context.route`, скрытие контейнеров init-скриптом |
 
 ## 6. Метрики
 
