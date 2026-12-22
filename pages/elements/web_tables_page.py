@@ -1,7 +1,5 @@
 """Страница Web Tables — работа с таблицей данных."""
 
-from typing import Dict, List, Optional
-
 from playwright.sync_api import Locator, Page, expect
 
 from pages.base_page import BasePage
@@ -125,7 +123,7 @@ class WebTablesPage(BasePage):
 
     # --- Валидация ---
 
-    def get_all_rows_data(self) -> List[Dict[str, str]]:
+    def get_all_rows_data(self) -> list[dict[str, str]]:
         """Получить данные всех непустых строк таблицы.
 
         Returns:
@@ -155,7 +153,7 @@ class WebTablesPage(BasePage):
         }"""
         )
 
-    def find_row_by_email(self, email: str) -> Optional[int]:
+    def find_row_by_email(self, email: str) -> int | None:
         """Найти индекс строки по email.
 
         Args:

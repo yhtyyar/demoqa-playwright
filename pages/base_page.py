@@ -1,8 +1,9 @@
 """Базовый класс для всех страниц (Page Object Model)."""
 
-from typing import Optional
+import contextlib
 
-from playwright.sync_api import Locator, Page, TimeoutError as PlaywrightTimeout
+from playwright.sync_api import Locator, Page
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from config.settings import Settings
 from utils.logger import logger
@@ -35,10 +36,8 @@ class BasePage:
             timeout=Settings.PAGE_LOAD_TIMEOUT,
             wait_until="domcontentloaded",
         )
-        try:
+        with contextlib.suppress(PlaywrightTimeout):
             self.page.wait_for_load_state("networkidle", timeout=15000)
-        except PlaywrightTimeout:
-            pass
         self.remove_ads()
         return self
 
@@ -119,7 +118,7 @@ class BasePage:
         """
         return locator.text_content(timeout=Settings.EXPECT_TIMEOUT) or ""
 
-    def get_attribute(self, locator: Locator, attribute: str) -> Optional[str]:
+    def get_attribute(self, locator: Locator, attribute: str) -> str | None:
         """Получить значение атрибута элемента.
 
         Args:

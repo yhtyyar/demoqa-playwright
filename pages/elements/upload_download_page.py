@@ -88,21 +88,6 @@ class UploadDownloadPage(BasePage):
         return self.is_visible(self.upload_result)
 
     @staticmethod
-    def create_temp_file(path: str, content: str = "test content") -> str:
-        """Создать временный текстовый файл для теста загрузки.
-
-        Args:
-            path: Путь для создания файла.
-            content: Содержимое файла.
-
-        Returns:
-            Путь к созданному файлу.
-        """
-        with open(path, "w") as f:
-            f.write(content)
-        return path
-
-    @staticmethod
     def remove_file(path: str) -> None:
         """Удалить файл если существует."""
         if os.path.exists(path):

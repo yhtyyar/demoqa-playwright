@@ -4,7 +4,7 @@
 поэтому один клиент обслуживает и позитивные, и негативные сценарии.
 """
 
-from typing import Iterable, Optional
+from collections.abc import Iterable
 
 import allure
 from playwright.sync_api import APIRequestContext, APIResponse
@@ -15,7 +15,7 @@ class BookStoreClient:
         self.request = request
 
     @staticmethod
-    def _auth(token: Optional[str]) -> dict:
+    def _auth(token: str | None) -> dict:
         return {"Authorization": f"Bearer {token}"} if token else {}
 
     # --- Account ---
@@ -29,7 +29,7 @@ class BookStoreClient:
         return self.request.post("/Account/v1/GenerateToken", data={"userName": username, "password": password})
 
     @allure.step("API: получить профиль {user_id}")
-    def get_user(self, user_id: str, token: Optional[str]) -> APIResponse:
+    def get_user(self, user_id: str, token: str | None) -> APIResponse:
         return self.request.get(f"/Account/v1/User/{user_id}", headers=self._auth(token))
 
     @allure.step("API: удалить пользователя {user_id}")

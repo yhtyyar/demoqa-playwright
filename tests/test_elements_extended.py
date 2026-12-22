@@ -129,9 +129,9 @@ class TestUploadDownload:
         download = upload_download.download_file()
         filename = download.suggested_filename
 
-        assert any(
-            filename.lower().endswith(ext) for ext in (".jpeg", ".jpg", ".png")
-        ), f"Неожиданное расширение скачанного файла: '{filename}'"
+        assert any(filename.lower().endswith(ext) for ext in (".jpeg", ".jpg", ".png")), (
+            f"Неожиданное расширение скачанного файла: '{filename}'"
+        )
 
     @pytest.mark.regression
     def test_upload_different_file_types(self, page: Page) -> None:
@@ -179,9 +179,9 @@ class TestDynamicProperties:
         """TC-D03: Кнопка 'Visible After 5 Seconds' изначально отсутствует в DOM."""
         dynamic = DynamicPropertiesPage(page).open()
 
-        assert (
-            not dynamic.is_visible_after_button_present()
-        ), "Кнопка visibleAfter присутствует в DOM сразу, ожидалось — нет"
+        assert not dynamic.is_visible_after_button_present(), (
+            "Кнопка visibleAfter присутствует в DOM сразу, ожидалось — нет"
+        )
 
     @pytest.mark.regression
     @pytest.mark.slow

@@ -28,14 +28,6 @@ class Settings:
     EXPECT_TIMEOUT: int = 15000
     ACTION_TIMEOUT: int = 10000
 
-    # Данные для тестов
-    TEST_USER: dict = {
-        "full_name": "John Doe",
-        "email": "john.doe@example.com",
-        "current_address": "123 Main Street, New York",
-        "permanent_address": "456 Oak Avenue, Los Angeles",
-    }
-
     @classmethod
     def create_directories(cls) -> None:
         """Создать необходимые директории для отчётов и скриншотов."""

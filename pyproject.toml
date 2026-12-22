@@ -1,6 +1,30 @@
-[tool.black]
+[tool.ruff]
 line-length = 120
-target-version = ["py311"]
-# Prevent black from reformatting multiline strings inside function calls.
-# Without this, black 24.3.0 and newer versions disagree on evaluate("""...""") style.
-skip-magic-trailing-comma = false
+target-version = "py311"
+extend-exclude = [".venv", "reports"]
+
+[tool.ruff.lint]
+# E/F/W — pycodestyle и pyflakes, I — isort, B — bugbear, UP — pyupgrade,
+# SIM — упрощения, PT — стиль pytest, C4 — comprehensions
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "PT", "C4"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["api", "config", "pages", "utils"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["api", "config", "pages", "utils"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config --alluredir=reports/allure-results --clean-alluredir"
+xfail_strict = true
+markers = [
+    "smoke: критический путь, гоняется на каждом PR",
+    "regression: основной функционал, гоняется на main во всех браузерах",
+    "ui: проверки отображения элементов",
+    "slow: тесты с реальными задержками страницы (Dynamic Properties, Timer Alert)",
+    "api: Book Store API без браузера",
+]

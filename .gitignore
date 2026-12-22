@@ -60,3 +60,7 @@ reports/allure-results/*
 
 # Logs
 *.log
+
+# Tooling caches
+.mypy_cache/
+.ruff_cache/

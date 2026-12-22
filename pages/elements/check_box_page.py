@@ -1,7 +1,5 @@
 """Страница CheckBox — работа с деревом чекбоксов (rc-tree)."""
 
-from typing import List
-
 from playwright.sync_api import Locator, Page
 
 from config.settings import Settings
@@ -67,9 +65,7 @@ class CheckBoxPage(BasePage):
         Returns:
             Локатор иконки toggle.
         """
-        return self.page.locator(
-            f".rc-tree-treenode:has(.rc-tree-title:text-is('{item_name}'))" f" >> .rc-tree-switcher"
-        )
+        return self.page.locator(f".rc-tree-treenode:has(.rc-tree-title:text-is('{item_name}')) >> .rc-tree-switcher")
 
     # --- Действия ---
 
@@ -121,14 +117,14 @@ class CheckBoxPage(BasePage):
             Экземпляр CheckBoxPage для chaining.
         """
         checkbox = self.page.locator(
-            f".rc-tree-treenode:has(.rc-tree-title:text-is('{item_name}'))" f" >> .rc-tree-checkbox"
+            f".rc-tree-treenode:has(.rc-tree-title:text-is('{item_name}')) >> .rc-tree-checkbox"
         )
         checkbox.click(force=True, timeout=Settings.ACTION_TIMEOUT)
         return self
 
     # --- Валидация ---
 
-    def get_selected_items(self) -> List[str]:
+    def get_selected_items(self) -> list[str]:
         """Получить список выбранных элементов из блока результата.
 
         Returns:

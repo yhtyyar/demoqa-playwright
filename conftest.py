@@ -11,7 +11,6 @@ from playwright.sync_api import Browser, BrowserContext, Page, Playwright, sync_
 from api.bookstore_client import BookStoreClient
 from config.settings import Settings
 from config.test_data import TestData
-from pages.main_page import MainPage
 from utils.logger import logger
 
 # Сторонние рекламные и аналитические домены demoqa: баннеры перекрывают элементы
@@ -68,7 +67,7 @@ def browser(pw: Playwright):
     browser.close()
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def context(browser: Browser, request: pytest.FixtureRequest):
     """Контекст браузера на тест: реклама блокируется, трейс пишется и
     прикладывается к Allure только при падении."""
@@ -90,7 +89,7 @@ def context(browser: Browser, request: pytest.FixtureRequest):
     context.close()
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def page(context: BrowserContext, request: pytest.FixtureRequest) -> Page:
     """Создать новую страницу для каждого теста."""
     page = context.new_page()
@@ -105,12 +104,6 @@ def page(context: BrowserContext, request: pytest.FixtureRequest) -> Page:
         except Exception as exc:  # страница могла уже упасть вместе с браузером
             logger.warning("Скриншот при падении не снят: %s", exc)
     page.close()
-
-
-@pytest.fixture(scope="function")
-def main_page(page: Page) -> MainPage:
-    """Создать объект главной страницы и открыть её."""
-    return MainPage(page).open()
 
 
 # --- API ---

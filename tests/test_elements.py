@@ -126,9 +126,9 @@ class TestCheckBox:
 
         # Act & Assert — свернуть
         check_box.collapse_all()
-        assert not check_box.is_visible(
-            check_box.get_checkbox_label("Notes")
-        ), "Элемент 'Notes' всё ещё виден после Collapse All"
+        assert not check_box.is_visible(check_box.get_checkbox_label("Notes")), (
+            "Элемент 'Notes' всё ещё виден после Collapse All"
+        )
 
 
 class TestRadioButton:

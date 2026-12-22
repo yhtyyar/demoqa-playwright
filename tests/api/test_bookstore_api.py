@@ -82,7 +82,8 @@ class TestAccount:
         resp = bookstore.generate_token(api_user["username"], "Wr0ng!pass")
         assert resp.status == 200, f"GenerateToken: {resp.status} {resp.text()}"
         token = Token.model_validate(resp.json())
-        assert token.status == "Failed" and token.token is None, f"Токен выдан по неверному паролю: {token}"
+        assert token.status == "Failed", f"Токен выдан по неверному паролю: {token}"
+        assert token.token is None, f"Токен выдан по неверному паролю: {token}"
 
     def test_profile_requires_token(self, bookstore: BookStoreClient, api_user: dict) -> None:
         assert_error(bookstore.get_user(api_user["user_id"], token=None), 401, "1200")

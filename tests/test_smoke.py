@@ -19,9 +19,8 @@ class TestSmoke:
         response = page.goto(Settings.BASE_URL)
 
         # Assert — проверяем HTTP-статус, URL и наличие ключевых элементов
-        assert (
-            response is not None and response.ok
-        ), f"Главная страница вернула ошибку: {response.status if response else 'нет ответа'}"
+        assert response is not None, "Нет ответа от главной страницы"
+        assert response.ok, f"Главная страница вернула ошибку: {response.status}"
         assert "demoqa.com" in page.url, f"URL не содержит 'demoqa.com': {page.url}"
         # Ждём рендеринг карточек категорий (до 10 сек)
         cards = page.locator(".category-cards")
