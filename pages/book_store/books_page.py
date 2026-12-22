@@ -1,4 +1,4 @@
-"""Book Store catalogue page: the public list of books."""
+"""Book Store catalogue page: the public list of books and a single book card."""
 
 from playwright.sync_api import Locator
 
@@ -8,10 +8,15 @@ from pages.base_page import BasePage
 class BooksPage(BasePage):
     """https://demoqa.com/books.
 
-    The page loads the catalogue from `GET /BookStore/v1/Books`.
+    The page loads the catalogue from `GET /BookStore/v1/Books`. A title link leads to the book card,
+    `/books?search=<isbn>`, which loads `GET /BookStore/v1/Book?ISBN=<isbn>`.
     """
 
     path = "/books"
+
+    @property
+    def search_box(self) -> Locator:
+        return self.page.get_by_placeholder("Type to search")
 
     @property
     def title_column(self) -> Locator:
@@ -30,3 +35,21 @@ class BooksPage(BasePage):
     def navigation(self) -> Locator:
         """The left-hand menu: present while the application itself is alive."""
         return self.page.get_by_text("Book Store Application", exact=True)
+
+    def row(self, title: str) -> Locator:
+        return self.rows.filter(has=self.book_link(title))
+
+    def book_link(self, title: str) -> Locator:
+        return self.page.get_by_role("link", name=title, exact=True)
+
+    def card_field(self, name: str) -> Locator:
+        """Value on the book card by field: ISBN, title, subtitle, author, publisher, pages, description, website.
+
+        Every field is a `<name>-wrapper` row with a caption label and a value label; the value labels share one
+        duplicated id, so the second label of the row is used.
+        """
+        return self.page.locator(f"#{name}-wrapper label").last
+
+    @property
+    def back_button(self) -> Locator:
+        return self.page.get_by_role("button", name="Back To Book Store")
