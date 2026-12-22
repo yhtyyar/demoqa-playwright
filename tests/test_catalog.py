@@ -78,9 +78,8 @@ class TestBookCard:
         resp = bookstore.get_book(isbn)
         assert resp.status == 200, f"GET /Book?ISBN={isbn}: {resp.status} {resp.text()}"
         book = Book.model_validate(resp.json())
-        books = BooksPage(page)
 
-        page.goto(f"{Settings.BASE_URL}{books.path}?search={isbn}", wait_until="domcontentloaded")
+        books = BooksPage(page).open_card(isbn)
 
         expect(books.card_field("title")).to_have_text(book.title)
         expect(books.card_field("subtitle")).to_have_text(book.subTitle)

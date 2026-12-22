@@ -54,7 +54,8 @@ class TestCatalogMocks:
         page.route(CATALOG_URL, lambda route: route.fulfill(status=500, json={"code": "1", "message": "boom"}))
         books = BooksPage(page)
 
+        # `navigate`, not `open`: the blank page is the behaviour under test, not a site outage.
         with page.expect_response(is_catalog_request):
-            books.open()
+            books.navigate()
 
         expect(books.navigation).to_be_visible(timeout=3000)

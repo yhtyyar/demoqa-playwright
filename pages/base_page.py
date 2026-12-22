@@ -2,10 +2,22 @@
 
 from typing import ClassVar, Self
 
-from playwright.sync_api import Page
+from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import Page, expect
 
 from config.settings import Settings
 from utils.logger import logger
+
+# The application shell is rendered by JavaScript. When demoqa resets the connection for the bundle, the page
+# stays blank, so the wait is longer than a regular `expect` but still bounded.
+APP_READY_TIMEOUT_MS = 15_000
+
+
+class SiteUnavailableError(Exception):
+    """demoqa did not deliver a working page: navigation failed or the application never rendered.
+
+    An infrastructure problem, not a product defect: CI reruns it and Allure files it under «Site unavailable».
+    """
 
 
 class BasePage:
@@ -21,8 +33,24 @@ class BasePage:
         self.page = page
 
     def open(self) -> Self:
-        """Open the page; each page defines its readiness with its own locators."""
-        url = f"{Settings.BASE_URL}{self.path}"
+        """Open the page and make sure the application rendered; each page adds its own readiness locators."""
+        self.navigate()
+        return self.wait_for_app()
+
+    def navigate(self, path: str | None = None) -> Self:
+        """Go to the page (or to `path`) without waiting for the application: for tests where that is the point."""
+        url = f"{Settings.BASE_URL}{path or self.path}"
         logger.info("Opening page: %s", url)
-        self.page.goto(url, wait_until="domcontentloaded")
+        try:
+            self.page.goto(url, wait_until="domcontentloaded")
+        except PlaywrightError as exc:
+            raise SiteUnavailableError(f"{url}: {str(exc).splitlines()[0]}") from None
+        return self
+
+    def wait_for_app(self) -> Self:
+        """Wait for the header, which every demoqa page renders; a blank page means the site failed to deliver it."""
+        try:
+            expect(self.page.get_by_role("banner")).to_be_visible(timeout=APP_READY_TIMEOUT_MS)
+        except AssertionError:
+            raise SiteUnavailableError(f"{self.page.url}: the application did not render") from None
         return self

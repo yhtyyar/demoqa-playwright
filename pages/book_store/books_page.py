@@ -1,5 +1,7 @@
 """Book Store catalogue page: the public list of books and a single book card."""
 
+from typing import Self
+
 from playwright.sync_api import Locator
 
 from pages.base_page import BasePage
@@ -35,6 +37,11 @@ class BooksPage(BasePage):
     def navigation(self) -> Locator:
         """The left-hand menu: present while the application itself is alive."""
         return self.page.get_by_text("Book Store Application", exact=True)
+
+    def open_card(self, isbn: str) -> Self:
+        """Open the card of a book directly, as a link from the list does."""
+        self.navigate(f"{self.path}?search={isbn}")
+        return self.wait_for_app()
 
     def row(self, title: str) -> Locator:
         return self.rows.filter(has=self.book_link(title))

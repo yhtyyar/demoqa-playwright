@@ -219,7 +219,8 @@ def pytest_sessionfinish(session: pytest.Session) -> None:
     categories = [
         {
             "name": "Site unavailable / network",
-            "messageRegex": r"(?s).*(net::ERR_|ECONNRESET|ETIMEDOUT|Page\.goto: Timeout|\b50[234]\b).*",
+            # SiteUnavailableError and ApiRequestError wrap navigation failures, a blank page and API connection errors
+            "messageRegex": r"(?s).*(SiteUnavailableError|ApiRequestError|net::ERR_|ECONNRESET|\b50[234]\b).*",
             "matchedStatuses": ["broken", "failed"],
         },
         {
