@@ -28,7 +28,7 @@ published from `main` (see [Reports](#reports)).
 | **Page Objects** | `pages/` | A page object holds locators and page scenarios; assertions live in the test and use `expect()`, so waiting is Playwright's auto-wait. Locators prefer roles, labels and placeholders |
 | **Test data** | `config/test_data.py` | Faker factories return fresh data per call; API users are created and deleted by the `api_user` fixture |
 | **Playwright features** | `tests/test_alerts_frames_windows.py`, `tests/test_elements_extended.py`, `tests/test_network.py`, `tests/test_interactions.py` | Dialogs (`page.once("dialog")` + `expect_event`), new tabs (`context.expect_page()`), nested `frame_locator()`, downloads and uploads, the real HTTP status of link clicks and the catalogue request (`expect_response`), mocked responses (`page.route`), native drag-and-drop (`drag_to`), hover widgets |
-| **Failure artifacts** | `conftest.py` | A failed UI test gets a screenshot and a Playwright trace attached to Allure (`npx playwright show-trace trace.zip`) and uploaded as a CI artifact |
+| **Failure artifacts** | `conftest.py` | A failed UI test gets a screenshot and a Playwright trace attached to Allure (`npx playwright show-trace trace.zip`) and uploaded as a CI artifact. Tests that log in with a temporary API user run without a trace, because a trace stores the typed password and the session cookie; they keep the screenshot |
 | **Cross-browser** | CI matrix | Chromium, Firefox, WebKit. Results are told apart in Allure by a `browser` parameter and parent suite |
 | **Tooling** | `pyproject.toml` | `ruff` (lint + format), `mypy --strict`, `pytest --strict-markers`, `pre-commit` |
 

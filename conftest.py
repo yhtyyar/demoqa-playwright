@@ -77,19 +77,25 @@ def browser(pw: Playwright) -> Iterator[Browser]:
 
 @pytest.fixture
 def context(browser: Browser, request: pytest.FixtureRequest) -> Iterator[BrowserContext]:
-    """Per-test context: ads are blocked, the trace is attached to Allure only on failure."""
+    """Per-test context: ads are blocked, the trace is attached to Allure only on failure.
+
+    Tests that use the temporary API user run without a trace: a trace stores the typed password
+    and the cookie with the session token, and must not leave the machine in a report.
+    """
     context = browser.new_context(viewport={"width": 1920, "height": 1080})
     context.route(AD_HOSTS, lambda route: route.abort())
     context.add_init_script(HIDE_PAGE_NOISE)
-    context.tracing.start(screenshots=True, snapshots=True)
+    traced = "api_user" not in request.fixturenames
+    if traced:
+        context.tracing.start(screenshots=True, snapshots=True)
     yield context
 
-    if _failed(request.node):
+    if traced and _failed(request.node):
         trace_path = Settings.REPORTS_DIR / "traces" / f"{_safe_name(request.node.name)}.zip"
         trace_path.parent.mkdir(parents=True, exist_ok=True)
         context.tracing.stop(path=trace_path)
         allure.attach.file(str(trace_path), name="trace (npx playwright show-trace)", extension="zip")
-    else:
+    elif traced:
         context.tracing.stop()
     context.close()
 
