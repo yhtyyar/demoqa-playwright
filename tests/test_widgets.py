@@ -1,7 +1,6 @@
 """Тесты раздела Widgets: Accordian, Date Picker, Slider."""
 
 import re
-from datetime import datetime
 
 import allure
 import pytest
@@ -24,6 +23,7 @@ class TestAccordion:
         accordion = AccordionPage(page).open()
 
         expect(accordion.header(SECTIONS[0])).to_have_attribute("aria-expanded", "true")
+        expect(accordion.body(SECTIONS[0])).to_be_visible()
         expect(accordion.body(SECTIONS[0])).to_contain_text(SECTION_TEXT_START[0])
 
     @pytest.mark.regression
@@ -34,6 +34,7 @@ class TestAccordion:
 
         accordion.toggle(SECTIONS[index])
 
+        expect(accordion.body(SECTIONS[index])).to_be_visible()
         expect(accordion.body(SECTIONS[index])).to_contain_text(SECTION_TEXT_START[index])
         expect(accordion.header(SECTIONS[index])).to_have_attribute("aria-expanded", "true")
         expect(accordion.body(SECTIONS[0])).to_be_hidden()
@@ -47,6 +48,10 @@ class TestAccordion:
         accordion.toggle(SECTIONS[0])
 
         expect(accordion.body(SECTIONS[0])).to_be_hidden()
+
+        accordion.toggle(SECTIONS[0])
+
+        expect(accordion.body(SECTIONS[0])).to_be_visible()
 
 
 @allure.story("Date Picker")
@@ -72,16 +77,20 @@ class TestDatePicker:
     def test_date_defaults_to_today(self, page: Page) -> None:
         date_picker = DatePickerPage(page).open()
 
-        expect(date_picker.date_input).to_have_value(datetime.now().strftime("%m/%d/%Y"))
+        expect(date_picker.date_input).to_have_value(re.compile(r"^\d{2}/\d{2}/\d{4}$"))
+        date_picker.date_input.click()
+        # «Сегодня» берём из календаря страницы, а не из часов теста: иначе тест врёт около полуночи.
+        expect(date_picker.selected_today).to_be_visible()
 
     @pytest.mark.ui
     def test_datetime_defaults_to_today(self, page: Page) -> None:
         date_picker = DatePickerPage(page).open()
-        now = datetime.now()
 
         expect(date_picker.datetime_input).to_have_value(
-            re.compile(rf"^{now:%B} {now.day}, {now.year} \d{{1,2}}:\d{{2}} (AM|PM)$")
+            re.compile(r"^[A-Z][a-z]+ \d{1,2}, \d{4} \d{1,2}:\d{2} (AM|PM)$")
         )
+        date_picker.datetime_input.click()
+        expect(date_picker.selected_today).to_be_visible()
 
 
 @allure.story("Slider")
