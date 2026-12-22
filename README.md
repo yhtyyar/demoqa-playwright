@@ -11,8 +11,8 @@
 End-to-end and API tests for the public practice site [demoqa.com](https://demoqa.com), written with
 Playwright, pytest and Allure (Python, sync API).
 
-**86 tests**: 70 UI (each runs on Chromium, Firefox and WebKit) and 16 API (run once, no browser).
-Python 3.11+, strict `mypy`, `ruff`, CI on GitHub Actions.
+UI tests run on Chromium, Firefox and WebKit; API tests run once, without a browser.
+Python 3.11+ (CI runs 3.12), strict `mypy`, `ruff`, CI on GitHub Actions.
 
 **[Allure report](https://yhtyyar.github.io/demoqa-playwright/)** — results of all three browsers in one report,
 published from `main` (see [Reports](#reports)).
@@ -79,7 +79,7 @@ graph TD
 | --- | --- |
 | Sync Playwright API | Simple control flow and readable stack traces; the suite does not need async |
 | Page Object holds locators, test holds `expect` | Auto-waiting assertions without snapshot getters such as `get_text()`; a page object cannot hide a missing wait |
-| `BasePage` is only `path` + `open()` | Wrappers around `click`/`fill` added nothing; `is_visible()` waited 15 s on every negative check |
+| `BasePage` is only `path` + `open()` | Thin wrappers around `click`/`fill` add nothing over the Playwright API; assertions stay in the test |
 | API users created and deleted via fixture | Tests are independent and leave no data on the site |
 | `fail-fast: false` in the matrix | A failure in one browser does not hide the results of the others |
 
@@ -181,7 +181,7 @@ demoqa-playwright/
 | --- | --- |
 | Pull request → `main` | lint, Docker image build, API tests, smoke on Chromium |
 | Push to `main` | lint, Docker image build, API tests, all UI tests on Chromium, Firefox and WebKit, Allure publish |
-| Manual dispatch | The same as push; the `marker` input sets the `pytest -m` expression for UI tests |
+| Manual dispatch | lint, Docker image build, API tests and UI tests on all three browsers; the `marker` input sets the `pytest -m` expression for UI tests. The Allure report is not published |
 
 ## Docs
 
