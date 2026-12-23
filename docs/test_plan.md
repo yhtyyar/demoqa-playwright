@@ -15,6 +15,7 @@ Build an automated testing framework for <https://demoqa.com/> with Playwright +
 - **Interactions:** Droppable, Sortable
 - **Network:** the real Book Store catalogue request and mocked responses (empty, 500)
 - **Book Store:** API contract tests (pydantic) including user-book changes, `/Authorized` and access to other users' data; hybrid API + UI scenarios; catalogue UI, login and logout
+- **Accessibility:** axe-core critical and serious violations of Practice Form, Text Box, Web Tables, Login and Book Store against a reviewed baseline (`tests/a11y_baseline.json`, Chromium)
 - **Not automated:** Resizable, Selectable, Select Menu
 
 Known demoqa defects found while automating are kept as strict `xfail` tests with the observed behaviour in the reason.
@@ -34,6 +35,7 @@ Known demoqa defects found while automating are kept as strict `xfail` tests wit
 | Smoke      | Critical functionality  | P0       |
 | Regression | Core functionality      | P1       |
 | UI/UX      | Element validation      | P2       |
+| Accessibility | No new or silently fixed axe-core violations (`a11y` marker) | P2 |
 
 ### 2.2 Patterns
 
@@ -60,7 +62,7 @@ Tests run on 3 Playwright engines that cover all major browsers:
 | Gecko  | `firefox`     | Mozilla Firefox                               |
 | WebKit | `webkit`      | Safari (macOS, iOS)                           |
 
-- **Pull request:** smoke on Chromium + API
+- **Pull request:** smoke and accessibility on Chromium + API
 - **main / manual run:** the whole UI on Chromium, Firefox and WebKit
 - **BROWSER_CHANNEL:** runs a real Chrome (`chrome`) or Edge (`msedge`)
 
@@ -74,7 +76,7 @@ Tests run on 3 Playwright engines that cover all major browsers:
 ### 3.4 CI/CD
 
 - **GitHub Actions:** lint (ruff, mypy) → API and UI (browser matrix) → publishing of results and the Allure report
-- **Pull request:** lint, image build, API, smoke on Chromium
+- **Pull request:** lint, image build, API, smoke and accessibility on Chromium
 - **Push to main:** the whole UI on all three engines and the Allure publish
 - **Manual run:** the same checks; the `marker` input sets the marker expression; the Allure report is not published
 - **Artifacts:** JUnit XML, screenshots and traces of failed tests (14 days)

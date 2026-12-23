@@ -79,7 +79,7 @@ def test_descriptive_name(self, page: Page) -> None:
 - Expected text is exact (`to_have_text`, `EXPECTED_MESSAGES`), not «non-empty»; no `if` or loops in a test body
 - Negative checks use `to_be_hidden()` / `to_have_count(0)`: they pass at once when the element is absent
 - Identical scenarios use `@pytest.mark.parametrize` with readable `ids`
-- Markers: `smoke` (critical path), `regression`, `ui`, `slow`, `api`; an unregistered marker is an error
+- Markers: `smoke` (critical path), `regression`, `ui`, `slow`, `api`, `a11y`; an unregistered marker is an error
 - Allure: `pytestmark = allure.feature(...)` in the module, `allure.story(...)` on the class. Smoke tests get `critical` severity automatically (`conftest.py`)
 - Never log credentials or tokens in Allure: open steps with `with allure.step(...)` instead of `@allure.step` on methods that take a password or token
 

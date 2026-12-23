@@ -1,7 +1,8 @@
 # DemoQA test cases
 
 Manual descriptions of the six core flows. The automated tests are not numbered: each one is named after
-the behaviour it checks (see `tests/`), and the pytest markers (`smoke`, `regression`) carry the priority.
+the behaviour it checks (see `tests/`), and the pytest markers (`smoke`, `regression`) carry the priority. Accessibility checks (`a11y` marker) have no manual
+case: the expected result of each page is its entry in `tests/a11y_baseline.json`.
 
 ## TC-001: TextBox — submit the form with valid data
 
