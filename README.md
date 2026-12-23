@@ -29,6 +29,7 @@ published from `main` (see [Reports](#reports)).
 | **Test data** | `config/test_data.py` | Faker factories return fresh data per call; API users are created and deleted by the `api_user` fixture |
 | **Playwright features** | `tests/test_alerts_frames_windows.py`, `tests/test_elements_extended.py`, `tests/test_network.py`, `tests/test_interactions.py` | Dialogs (`page.once("dialog")` + `expect_event`), new tabs (`context.expect_page()`), nested `frame_locator()`, downloads and uploads, the real HTTP status of link clicks and the catalogue request (`expect_response`), mocked responses (`page.route`), native drag-and-drop (`drag_to`), hover widgets |
 | **Failure artifacts** | `conftest.py` | A failed UI test gets a screenshot and a Playwright trace attached to Allure (`npx playwright show-trace trace.zip`) and uploaded as a CI artifact. Tests that log in with a temporary API user run without a trace, because a trace stores the typed password and the session cookie; they keep the screenshot |
+| **Accessibility** | `tests/test_accessibility.py` | axe-core on five key pages against a reviewed baseline of known violations (see [Accessibility](#accessibility)) |
 | **Cross-browser** | CI matrix | Chromium, Firefox, WebKit. Results are told apart in Allure by a `browser` parameter and parent suite |
 | **Tooling** | `pyproject.toml` | `ruff` (lint + format), `mypy --strict`, `pytest --strict-markers`, `pre-commit` |
 
@@ -60,8 +61,8 @@ published from `main` (see [Reports](#reports)).
   It happens on a slow runner (Firefox and WebKit on a Linux CI) and never showed up on a fast local machine, and the
   `load` event is no help because the logo is requested after it. `BasePage.wait_for_app()` therefore waits for the
   logo `img` to be `complete`.
-- **Not covered yet:** Resizable, Selectable, Select Menu, calendar clicks on the Date Picker page, visual and
-  accessibility checks. The Broken Links test of the broken URL depends on an external service
+- **Not covered yet:** Resizable, Selectable, Select Menu, calendar clicks on the Date Picker page and visual
+  checks. The Broken Links test of the broken URL depends on an external service
   (the-internet.herokuapp.com).
 - Faker data is random and the seed is not logged, so a failed run with generated data cannot be replayed exactly.
 
@@ -108,7 +109,31 @@ graph TD
 
 In Allure use the **Suites** tab (the first level is the browser) or the `browser` tag to filter one engine.
 
+## Accessibility
+
+`pytest -m a11y` scans Practice Form, Text Box, Web Tables, Login and Book Store with
+[axe-core](https://github.com/dequelabs/axe-core) (through `axe-playwright-python`, pinned: it ships the rule set).
+
+demoqa is not accessible, so "no violations" would be a permanently red test. Instead,
+[`tests/a11y_baseline.json`](tests/a11y_baseline.json) records the known **critical** and **serious** violations of
+each page as `rule id → number of elements` (unlabelled inputs, images without `alt`, nameless buttons and links,
+low-contrast book titles), and a test fails on any difference:
+
+- `NEW` — a rule or an element that is not in the baseline;
+- `GONE` — a violation was fixed; the baseline has to be lowered, otherwise the defect could return unnoticed.
+
+The full axe report (JSON and a readable list) is attached to every test in Allure, passed or failed. After reviewing
+a difference, copy the `actual:` line of the failure message into the baseline.
+
+Limits: only the initial state of each page is scanned; counts are compared, not selectors, so one broken element
+replacing another goes unnoticed; ad containers and the footer are hidden by the suite and therefore not checked;
+the baseline is reviewed on Chromium, so the tests are skipped on Firefox and WebKit. Automated rules find only part
+of accessibility problems and do not replace a manual audit.
+
 ## Test coverage
+
+The suite collects 164 tests (`pytest --collect-only -q`): 128 UI and 36 API; parametrised cases are counted
+separately.
 
 | Section | Pages | Notes |
 | --- | --- | --- |
@@ -119,6 +144,7 @@ In Allure use the **Suites** tab (the first level is the browser) or the `browse
 | Interactions | Droppable, Sortable | jQuery UI drop targets (simple, accept, greedy / not greedy, revert) and react-dnd lists and grid |
 | Network | Book Store catalogue | The real catalogue request matched with the table, mocked empty and 500 responses |
 | Home | Main page | Availability |
+| Accessibility | Practice Form, Text Box, Web Tables, Login, Book Store | axe-core critical and serious violations against the baseline (Chromium) |
 | Book Store UI + API | Login, Profile, Catalogue | API-prepared session, cross-layer checks, rejected logins, logout, search, book card against the API |
 | Book Store API | Account, BookStore | Schemas, error codes, `/Authorized`, adding, replacing and deleting books, 401 for every access to another user's data (no browser) |
 
@@ -130,6 +156,7 @@ In Allure use the **Suites** tab (the first level is the browser) or the `browse
 | Playwright 1.66 | Browser automation and API client |
 | pytest 9, pytest-xdist, pytest-rerunfailures | Runner, parallel run, CI-only retries of infrastructure errors |
 | allure-pytest | Reports with steps, labels, categories |
+| axe-playwright-python | Accessibility rules (axe-core) |
 | pydantic | API response schemas |
 | Faker | Test data |
 | ruff, mypy (strict), pre-commit | Lint, format, types, commit-time gate |
@@ -150,6 +177,7 @@ cp .env.example .env
 ```bash
 pytest -m smoke                                  # critical path
 pytest -m api                                    # API only, no browser
+pytest -m a11y                                   # accessibility, Chromium
 pytest -m "not api" -n 2 --dist loadfile         # all UI tests, 2 workers
 BROWSER=firefox pytest -m "not api"              # another engine
 HEADLESS=false pytest -m smoke                   # watch it run
@@ -176,6 +204,7 @@ demoqa-playwright/
 ├── pages/                         # Page Objects: elements, forms, alerts_frame_windows, widgets, interactions, book_store
 ├── tests/
 │   ├── api/                       # Book Store API
+│   ├── test_accessibility.py      # axe-core, baseline in a11y_baseline.json
 │   ├── test_book_store.py         # API + UI scenarios, login and logout
 │   ├── test_catalog.py            # catalogue UI against the API
 │   ├── test_network.py            # real and mocked catalogue requests
@@ -185,7 +214,7 @@ demoqa-playwright/
 │   ├── test_alerts_frames_windows.py
 │   ├── test_widgets.py
 │   └── test_smoke.py              # site availability
-├── utils/logger.py
+├── utils/                         # logger, a11y baseline comparison
 ├── conftest.py                    # browser/context/page, API client, Allure hooks
 ├── pyproject.toml                 # ruff, mypy, pytest
 ├── requirements.txt               # runtime (also installed in the Docker image)
@@ -198,7 +227,7 @@ demoqa-playwright/
 
 | Event | What runs |
 | --- | --- |
-| Pull request → `main` | lint, Docker image build, API tests, smoke on Chromium |
+| Pull request → `main` | lint, Docker image build, API tests, smoke and accessibility on Chromium |
 | Push to `main` | lint, Docker image build, API tests, all UI tests on Chromium, Firefox and WebKit, Allure publish |
 | Manual dispatch | lint, Docker image build, API tests and UI tests on all three browsers; the `marker` input sets the `pytest -m` expression for UI tests. The Allure report is not published |
 

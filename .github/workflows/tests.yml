@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       marker:
-        description: "pytest -m expression for UI tests (for example: smoke, regression, 'not api')"
+        description: "pytest -m expression for UI tests (for example: smoke, regression, a11y, 'not api')"
         required: false
         default: "not api"
 
@@ -118,7 +118,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # UI: on PRs only smoke on Chromium; on main and manual runs the whole UI on every engine
+  # UI: on PRs only smoke and accessibility on Chromium; on main and manual runs the whole UI on every engine
   ui:
     name: UI (${{ matrix.browser }})
     runs-on: ubuntu-latest
@@ -130,7 +130,7 @@ jobs:
         browser: ${{ fromJSON(github.event_name == 'pull_request' && '["chromium"]' || '["chromium", "firefox", "webkit"]') }}
     env:
       BROWSER: ${{ matrix.browser }}
-      MARKER: ${{ github.event_name == 'pull_request' && 'smoke and not api' || inputs.marker || 'not api' }}
+      MARKER: ${{ github.event_name == 'pull_request' && '(smoke or a11y) and not api' || inputs.marker || 'not api' }}
     steps:
       - uses: actions/checkout@v4
 
