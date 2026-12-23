@@ -55,8 +55,11 @@ published from `main` (see [Reports](#reports)).
 - **Known demoqa defects are `xfail(strict=True)`, not hidden.** Each carries the observed behaviour in its `reason`
   (the Book Store page goes blank when `GET /Books` fails with 500; the "valid" image on Broken Links is served as
   HTML). A strict xfail turns into a failure the day the site is fixed, which is the signal to drop the marker.
-- **Pages that depend on pointer position wait for the `load` event.** The header image of demoqa loads late and
-  shifts the content, so drag-and-drop and hover tests would otherwise act on stale coordinates.
+- **A page counts as open only when the header logo has loaded.** The logo has no reserved size, so its arrival
+  shifts the whole page down. A click, hover or drag made in that ~50 ms window lands on the neighbouring element.
+  It happens on a slow runner (Firefox and WebKit on a Linux CI) and never showed up on a fast local machine, and the
+  `load` event is no help because the logo is requested after it. `BasePage.wait_for_app()` therefore waits for the
+  logo `img` to be `complete`.
 - **Not covered yet:** Resizable, Selectable, Select Menu, calendar clicks on the Date Picker page, visual and
   accessibility checks. The Broken Links test of the broken URL depends on an external service
   (the-internet.herokuapp.com).
