@@ -1,0 +1,174 @@
+Found 7 accessibility violations:
+Rule Violated:
+button-name - Ensure buttons have discernible text
+	URL: https://dequeuniversity.com/rules/axe/4.14/button-name?application=axeAPI
+	Impact Level: critical
+	Tags: ['cat.name-role-value', 'wcag2a', 'wcag412', 'section508', 'section508.22.a', 'TTv5', 'TT6.a', 'EN-301-549', 'EN-9.4.1.2', 'ACT', 'RGAAv4', 'RGAA-11.9.1']
+	Elements Affected:
+
+
+	1)	Target: .btn-outline-secondary
+		Snippet: <button type="button" class="btn btn-outline-secondary">
+		Messages:
+		* Element does not have inner text that is visible to screen readers
+		* aria-label attribute does not exist or is empty
+		* aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty
+		* Element has no title attribute
+		* Element does not have an implicit (wrapped) <label>
+		* Element does not have an explicit <label>
+		* Element's default semantics were not overridden with role="none" or role="presentation"
+Rule Violated:
+color-contrast - Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds
+	URL: https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI
+	Impact Level: serious
+	Tags: ['cat.color', 'wcag2aa', 'wcag143', 'TTv5', 'TT13.c', 'EN-301-549', 'EN-9.1.4.3', 'ACT', 'RGAAv4', 'RGAA-3.2.1']
+	Elements Affected:
+
+
+	1)	Target: a[href="/books?search=9781449331818"]
+		Snippet: <a href="/books?search=9781449331818" data-discover="true">Learning JavaScript Design Patterns</a>
+		Messages:
+		* Element has insufficient color contrast of 4.27 (foreground color: #0d6efd, background color: #f9f9f9, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+
+	2)	Target: a[href="/books?search=9781449365035"]
+		Snippet: <a href="/books?search=9781449365035" data-discover="true">Speaking JavaScript</a>
+		Messages:
+		* Element has insufficient color contrast of 4.27 (foreground color: #0d6efd, background color: #f9f9f9, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+
+	3)	Target: a[href="/books?search=9781491950296"]
+		Snippet: <a href="/books?search=9781491950296" data-discover="true">Programming JavaScript Applications</a>
+		Messages:
+		* Element has insufficient color contrast of 4.27 (foreground color: #0d6efd, background color: #f9f9f9, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+
+	4)	Target: a[href="/books?search=9781593277574"]
+		Snippet: <a href="/books?search=9781593277574" data-discover="true">Understanding ECMAScript 6</a>
+		Messages:
+		* Element has insufficient color contrast of 4.27 (foreground color: #0d6efd, background color: #f9f9f9, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1
+Rule Violated:
+image-alt - Ensure <img> elements have alternative text or a role of none or presentation
+	URL: https://dequeuniversity.com/rules/axe/4.14/image-alt?application=axeAPI
+	Impact Level: critical
+	Tags: ['cat.text-alternatives', 'wcag2a', 'wcag111', 'section508', 'section508.22.a', 'TTv5', 'TT7.a', 'TT7.b', 'EN-301-549', 'EN-9.1.1.1', 'ACT', 'RGAAv4', 'RGAA-1.1.1']
+	Elements Affected:
+
+
+	1)	Target: img[src$="Toolsqa-DZdwt2ul.jpg"]
+		Snippet: <img src="/assets/Toolsqa-DZdwt2ul.jpg">
+		Messages:
+		* Element does not have an alt attribute
+		* aria-label attribute does not exist or is empty
+		* aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty
+		* Element has no title attribute
+		* Element's default semantics were not overridden with role="none" or role="presentation"
+Rule Violated:
+landmark-one-main - Ensure the document has a main landmark
+	URL: https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI
+	Impact Level: moderate
+	Tags: ['cat.semantics', 'best-practice']
+	Elements Affected:
+
+
+	1)	Target: html
+		Snippet: <html lang="en">
+		Messages:
+		* Document does not have a main landmark
+Rule Violated:
+link-name - Ensure links have discernible text
+	URL: https://dequeuniversity.com/rules/axe/4.14/link-name?application=axeAPI
+	Impact Level: serious
+	Tags: ['cat.name-role-value', 'wcag2a', 'wcag244', 'wcag412', 'section508', 'section508.22.a', 'TTv5', 'TT6.a', 'EN-301-549', 'EN-9.2.4.4', 'EN-9.4.1.2', 'ACT', 'RGAAv4', 'RGAA-6.2.1']
+	Elements Affected:
+
+
+	1)	Target: a[href$="demoqa.com"]
+		Snippet: <a href="https://demoqa.com"><img src="/assets/Toolsqa-DZdwt2ul.jpg"></a>
+		Messages:
+		* Element does not have text that is visible to screen readers
+		* aria-label attribute does not exist or is empty
+		* aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty
+		* Element has no title attribute
+		* Element is in tab order and does not have accessible text
+Rule Violated:
+page-has-heading-one - Ensure that the page, or at least one of its frames contains a level-one heading
+	URL: https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI
+	Impact Level: moderate
+	Tags: ['cat.semantics', 'best-practice']
+	Elements Affected:
+
+
+	1)	Target: html
+		Snippet: <html lang="en">
+		Messages:
+		* Page must have a level-one heading
+Rule Violated:
+region - Ensure all page content is contained by landmarks
+	URL: https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI
+	Impact Level: moderate
+	Tags: ['cat.keyboard', 'best-practice', 'RGAAv4', 'RGAA-9.2.1']
+	Elements Affected:
+
+
+	1)	Target: .element-group:nth-child(1) > .group-header > .header-wrapper > .header-text
+		Snippet: <div class="header-text">
+		Messages:
+		* Some page content is not contained by landmarks
+
+	2)	Target: .element-group:nth-child(2) > .group-header > .header-wrapper > .header-text
+		Snippet: <div class="header-text">
+		Messages:
+		* Some page content is not contained by landmarks
+
+	3)	Target: .element-group:nth-child(3) > .group-header > .header-wrapper > .header-text
+		Snippet: <div class="header-text">
+		Messages:
+		* Some page content is not contained by landmarks
+
+	4)	Target: .element-group:nth-child(4) > .group-header > .header-wrapper > .header-text
+		Snippet: <div class="header-text">
+		Messages:
+		* Some page content is not contained by landmarks
+
+	5)	Target: .element-group:nth-child(5) > .group-header > .header-wrapper > .header-text
+		Snippet: <div class="header-text">
+		Messages:
+		* Some page content is not contained by landmarks
+
+	6)	Target: .element-group:nth-child(6) > .group-header > .header-wrapper > .header-text
+		Snippet: <div class="header-text">
+		Messages:
+		* Some page content is not contained by landmarks
+
+	7)	Target: a[href$="login"] > .text
+		Snippet: <span class="text">Login</span>
+		Messages:
+		* Some page content is not contained by landmarks
+
+	8)	Target: a[href$="books"] > .text
+		Snippet: <span class="text">Book Store</span>
+		Messages:
+		* Some page content is not contained by landmarks
+
+	9)	Target: a[href$="profile"] > .text
+		Snippet: <span class="text">Profile</span>
+		Messages:
+		* Some page content is not contained by landmarks
+
+	10)	Target: a[href$="swagger"] > .text
+		Snippet: <span class="text">Book Store API</span>
+		Messages:
+		* Some page content is not contained by landmarks
+
+	11)	Target: #searchBox
+		Snippet: <input placeholder="Type to search" id="searchBox" class="form-control" type="text">
+		Messages:
+		* Some page content is not contained by landmarks
+
+	12)	Target: table
+		Snippet: <table style="width: 100%; border-collapse: collapse;">
+		Messages:
+		* Some page content is not contained by landmarks
+
+	13)	Target: .books-wrapper > div:nth-child(2) > div > div > span
+		Snippet: <span style="margin-right: 10px;">Page 1 of 1</span>
+		Messages:
+		* Some page content is not contained by landmarks

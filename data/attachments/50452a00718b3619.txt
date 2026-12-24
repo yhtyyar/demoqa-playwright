@@ -1,0 +1,2 @@
+INFO     demoqa_tests:conftest.py:68 Launching browser: webkit, channel=default
+INFO     demoqa_tests:base_page.py:43 Opening page: https://demoqa.com/text-box
