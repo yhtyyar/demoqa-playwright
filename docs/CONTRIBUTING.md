@@ -85,7 +85,7 @@ HEADLESS=false pytest
 ## Before committing
 
 1. Make sure the smoke tests pass (`docker compose run --rm smoke` or `pytest -m smoke`)
-2. `ruff check . && ruff format --check . && mypy` (pre-commit and CI do the same)
+2. `ruff check . && ruff format --check . && mypy` (CI runs all three; pre-commit runs only `ruff`, so run `mypy` yourself)
 3. Follow the [style guide](STYLE_GUIDE.md)
 4. Use the commit format: `<type>(<scope>): <description>`
 

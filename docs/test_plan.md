@@ -16,7 +16,7 @@ Build an automated testing framework for <https://demoqa.com/> with Playwright +
 - **Network:** the real Book Store catalogue request and mocked responses (empty, 500)
 - **Book Store:** API contract tests (pydantic) including user-book changes, `/Authorized` and access to other users' data; hybrid API + UI scenarios; catalogue UI, login and logout
 - **Accessibility:** axe-core critical and serious violations of Practice Form, Text Box, Web Tables, Login and Book Store against a reviewed baseline (`tests/a11y_baseline.json`, Chromium)
-- **Not automated:** Resizable, Selectable, Select Menu
+- **Not automated:** Resizable, Selectable, Dragabble, Select Menu, Book Store registration (`/register`)
 
 Known demoqa defects found while automating are kept as strict `xfail` tests with the observed behaviour in the reason.
 

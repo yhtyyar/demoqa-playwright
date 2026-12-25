@@ -25,7 +25,7 @@ published from `main` (see [Reports](#reports)).
 | --- | --- | --- |
 | **API layer** | `api/` | Book Store client on Playwright `APIRequestContext`; responses are validated by pydantic models, so a contract change fails as a schema error and not as a UI timeout |
 | **Hybrid tests** | `tests/test_book_store.py` | User and books are prepared through the API, checked in the UI, and the other way round (delete in UI → verify on the backend). The login form is exercised once; other tests get the session from cookies |
-| **Page Objects** | `pages/` | A page object holds locators and page scenarios; assertions live in the test and use `expect()`, so waiting is Playwright's auto-wait. Locators prefer roles, labels and placeholders |
+| **Page Objects** | `pages/` | A page object holds locators and page scenarios; assertions live in the test and use `expect()`, so waiting is Playwright's auto-wait (inside page objects `expect` only waits for readiness). Locators are a mix of element `id`s and roles, placeholders, titles and text |
 | **Test data** | `config/test_data.py` | Faker factories return fresh data per call; API users are created and deleted by the `api_user` fixture |
 | **Playwright features** | `tests/test_alerts_frames_windows.py`, `tests/test_elements_extended.py`, `tests/test_network.py`, `tests/test_interactions.py` | Dialogs (`page.once("dialog")` + `expect_event`), new tabs (`context.expect_page()`), nested `frame_locator()`, downloads and uploads, the real HTTP status of link clicks and the catalogue request (`expect_response`), mocked responses (`page.route`), native drag-and-drop (`drag_to`), hover widgets |
 | **Failure artifacts** | `conftest.py` | A failed UI test gets a screenshot and a Playwright trace attached to Allure (`npx playwright show-trace trace.zip`) and uploaded as a CI artifact. Tests that log in with a temporary API user run without a trace, because a trace stores the typed password and the session cookie; they keep the screenshot |
@@ -61,8 +61,8 @@ published from `main` (see [Reports](#reports)).
   It happens on a slow runner (Firefox and WebKit on a Linux CI) and never showed up on a fast local machine, and the
   `load` event is no help because the logo is requested after it. `BasePage.wait_for_app()` therefore waits for the
   logo `img` to be `complete`.
-- **Not covered yet:** Resizable, Selectable, Select Menu, calendar clicks on the Date Picker page and visual
-  checks. The Broken Links test of the broken URL depends on an external service
+- **Not covered yet:** Resizable, Selectable, Dragabble, Select Menu, Book Store registration (`/register`),
+  calendar clicks on the Date Picker page and visual checks. The Broken Links test of the broken URL depends on an external service
   (the-internet.herokuapp.com).
 - Faker data is random and the seed is not logged, so a failed run with generated data cannot be replayed exactly.
 
@@ -159,7 +159,8 @@ separately.
 | axe-playwright-python | Accessibility rules (axe-core) |
 | pydantic | API response schemas |
 | Faker | Test data |
-| ruff, mypy (strict), pre-commit | Lint, format, types, commit-time gate |
+| ruff, mypy (strict) | Lint and format, type check |
+| pre-commit | `ruff` and whitespace/YAML checks at commit time (`mypy` is not among the hooks) |
 | Docker (+ gosu) | Same environment on any machine; CI checks that the image builds |
 | GitHub Actions | Lint → API + browser matrix → report |
 
@@ -191,8 +192,8 @@ docker compose run --rm api                # API tests
 docker compose run --rm tests-firefox      # full UI on Firefox
 ```
 
-Results land in `reports/` on the host. Quality gate: `ruff check . && ruff format --check . && mypy`
-(also run by `pre-commit` and CI).
+Results land in `reports/` on the host. Quality gate: `ruff check . && ruff format --check . && mypy`.
+CI runs all three; `pre-commit` runs only the `ruff` ones.
 
 ## Project structure
 
