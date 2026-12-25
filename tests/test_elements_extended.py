@@ -85,13 +85,7 @@ class TestBrokenLinks:
         expect(broken.broken_image).to_have_js_property("naturalWidth", 0)
 
     @pytest.mark.regression
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AssertionError,
-        reason="demoqa defect: the 'valid' image /images/Toolsqa.jpg is answered with the HTML of the app "
-        "(HTTP 200, text/html), so it is as broken as the one next to it",
-    )
-    def test_valid_image_is_served_as_an_image(self, page: Page) -> None:
+    def test_valid_image_is_served_as_an_image(self, page: Page, request: pytest.FixtureRequest) -> None:
         broken = BrokenLinksPage(page).open()
         expect(broken.valid_image).to_have_attribute("src", VALID_IMAGE_SRC)
 
@@ -99,6 +93,15 @@ class TestBrokenLinks:
 
         assert response.ok, f"{VALID_IMAGE_SRC}: HTTP {response.status}"
         content_type = response.headers["content-type"]
+        # Marked here and not on the function: a missing image or an HTTP error is not the known defect.
+        request.applymarker(
+            pytest.mark.xfail(
+                strict=True,
+                raises=AssertionError,
+                reason="demoqa defect: the 'valid' image /images/Toolsqa.jpg is answered with the HTML of the app "
+                "(HTTP 200, text/html), so it is as broken as the one next to it",
+            )
+        )
         assert content_type.startswith("image/"), f"{VALID_IMAGE_SRC}: content type {content_type}"
 
 
