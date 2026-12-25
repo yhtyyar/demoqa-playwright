@@ -40,8 +40,9 @@ class TestDroppable:
 
     @pytest.mark.regression
     def test_unacceptable_element_is_rejected(self, page: Page) -> None:
-        accept = DroppablePage(page).open().open_tab("Accept")
-        target = accept.locator(".drop-box")
+        droppable = DroppablePage(page).open()
+        accept = droppable.open_tab("Accept")
+        target = droppable.accept_target(accept)
         draggable = accept.get_by_text("Not Acceptable")
 
         draggable.drag_to(target)
@@ -53,14 +54,18 @@ class TestDroppable:
 
     @pytest.mark.regression
     def test_acceptable_element_is_accepted(self, page: Page) -> None:
-        accept = DroppablePage(page).open().open_tab("Accept")
-        target = accept.locator(".drop-box")
+        droppable = DroppablePage(page).open()
+        accept = droppable.open_tab("Accept")
+        target = droppable.accept_target(accept)
 
         accept.get_by_text("Acceptable", exact=True).drag_to(target)
 
         expect(target).to_have_text(DROPPED)
         expect(target).to_have_class(HIGHLIGHTED)
 
+    # The greedy case failed once on WebKit in CI (run 51440550653, 23.12.2026): after the drag the inner box
+    # still read "Inner droppable (greedy)", although it had the `ui-droppable` class by then. The cause is not
+    # established, and nothing here has been changed for it.
     @pytest.mark.regression
     @pytest.mark.parametrize(
         ("outer_id", "inner_id", "outer_text"),
