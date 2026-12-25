@@ -228,7 +228,7 @@ demoqa-playwright/
 
 | Event | What runs |
 | --- | --- |
-| Pull request → `main` | lint, Docker image build, API tests, smoke and accessibility on Chromium |
+| Pull request → `main` | lint, Docker image build, API tests, all UI tests on Chromium, Firefox and WebKit |
 | Push to `main` | lint, Docker image build, API tests, all UI tests on Chromium, Firefox and WebKit, Allure publish |
 | Manual dispatch | lint, Docker image build, API tests and UI tests on all three browsers; the `marker` input sets the `pytest -m` expression for UI tests. The Allure report is not published |
 
