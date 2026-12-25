@@ -110,13 +110,17 @@ class TestUploadDownload:
     @pytest.mark.smoke
     def test_download_file(self, page: Page, tmp_path: Path) -> None:
         upload_download = UploadDownloadPage(page).open()
+        linked = upload_download.linked_file()
 
         download = upload_download.download()
         saved = tmp_path / download.suggested_filename
         download.save_as(saved)
+        content = saved.read_bytes()
 
         assert download.suggested_filename == "sampleFile.jpeg", f"File name: {download.suggested_filename}"
-        assert saved.stat().st_size > 0, "The downloaded file is empty"
+        assert content.startswith(b"\xff\xd8\xff"), f"Not a JPEG: {len(content)} bytes, {content[:16]!r}"
+        assert content.endswith(b"\xff\xd9"), f"The JPEG is cut off: {len(content)} bytes"
+        assert content == linked, f"Saved {len(content)} bytes differ from the {len(linked)} bytes of the link"
 
     @pytest.mark.smoke
     @pytest.mark.parametrize("suffix", [".txt", ".csv"])
