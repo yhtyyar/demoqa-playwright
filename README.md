@@ -132,7 +132,7 @@ of accessibility problems and do not replace a manual audit.
 
 ## Test coverage
 
-The suite collects 164 tests (`pytest --collect-only -q`): 128 UI and 36 API; parametrised cases are counted
+The suite collects 165 tests (`pytest --collect-only -q`): 129 UI and 36 API; parametrised cases are counted
 separately.
 
 | Section | Pages | Notes |
@@ -208,6 +208,7 @@ demoqa-playwright/
 │   ├── test_book_store.py         # API + UI scenarios, login and logout
 │   ├── test_catalog.py            # catalogue UI against the API
 │   ├── test_network.py            # real and mocked catalogue requests
+│   ├── test_report_safety.py      # no password in the error of a failed login (local markup)
 │   ├── test_elements*.py          # Elements
 │   ├── test_forms.py              # Practice Form
 │   ├── test_interactions.py       # Droppable, Sortable
