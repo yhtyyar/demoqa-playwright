@@ -1,0 +1,1 @@
+INFO     demoqa_tests:base_page.py:43 Opening page: https://demoqa.com/webtables
