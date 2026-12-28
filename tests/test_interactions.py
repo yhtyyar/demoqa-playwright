@@ -4,7 +4,7 @@ import re
 
 import allure
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Locator, Page, expect
 
 from pages.interactions.droppable_page import DroppablePage
 from pages.interactions.sortable_page import SortablePage
@@ -13,6 +13,16 @@ pytestmark = allure.feature("Interactions")
 
 DROPPED = "Dropped!"
 HIGHLIGHTED = re.compile(r"\bui-state-highlight\b")
+
+
+def assert_center_inside(element: Locator, area: Locator) -> None:
+    """The centre of `element` lies within `area`; both boxes are read after the action, at the same scroll."""
+    box, bounds = element.bounding_box(), area.bounding_box()
+    assert box, f"The element is not rendered: {element}"
+    assert bounds, f"The area is not rendered: {area}"
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    assert bounds["x"] <= x <= bounds["x"] + bounds["width"], f"Element {box} is not over {bounds}"
+    assert bounds["y"] <= y <= bounds["y"] + bounds["height"], f"Element {box} is not over {bounds}"
 
 
 @allure.story("Droppable")
@@ -30,24 +40,32 @@ class TestDroppable:
 
     @pytest.mark.regression
     def test_unacceptable_element_is_rejected(self, page: Page) -> None:
-        accept = DroppablePage(page).open().open_tab("Accept")
-        target = accept.locator(".drop-box")
+        droppable = DroppablePage(page).open()
+        accept = droppable.open_tab("Accept")
+        target = droppable.accept_target(accept)
+        draggable = accept.get_by_text("Not Acceptable")
 
-        accept.get_by_text("Not Acceptable").drag_to(target)
+        draggable.drag_to(target)
 
+        # Positive control: the element really is over the target, so this is a rejection and not a dead drag.
+        assert_center_inside(draggable, target)
         expect(target).to_have_text("Drop here")
         expect(target).not_to_have_class(HIGHLIGHTED)
 
     @pytest.mark.regression
     def test_acceptable_element_is_accepted(self, page: Page) -> None:
-        accept = DroppablePage(page).open().open_tab("Accept")
-        target = accept.locator(".drop-box")
+        droppable = DroppablePage(page).open()
+        accept = droppable.open_tab("Accept")
+        target = droppable.accept_target(accept)
 
         accept.get_by_text("Acceptable", exact=True).drag_to(target)
 
         expect(target).to_have_text(DROPPED)
         expect(target).to_have_class(HIGHLIGHTED)
 
+    # The greedy case failed once on WebKit in CI (run 51440550653, 23.12.2026): after the drag the inner box
+    # still read "Inner droppable (greedy)", although it had the `ui-droppable` class by then. The cause is not
+    # established, and nothing here has been changed for it.
     @pytest.mark.regression
     @pytest.mark.parametrize(
         ("outer_id", "inner_id", "outer_text"),

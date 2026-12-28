@@ -36,10 +36,15 @@ class TestTextBox:
     @pytest.mark.regression
     def test_submit_with_empty_fields_shows_no_result(self, page: Page) -> None:
         text_box = TextBoxPage(page).open()
+        data = TestData.textbox()
 
         text_box.submit()
 
         expect(text_box.output).to_be_hidden()
+        # Positive control: the same button does show a result, so the empty block is not a dead Submit.
+        text_box.fill_form(data["full_name"], data["email"], data["current_address"], data["permanent_address"])
+        text_box.submit()
+        expect(text_box.output_name).to_have_text(f"Name:{data['full_name']}")
 
     @pytest.mark.regression
     def test_invalid_email_is_marked_and_not_submitted(self, page: Page) -> None:

@@ -35,3 +35,13 @@ class DroppablePage(BasePage):
         pane = self.page.get_by_role("tabpanel", name=name, exact=True)
         expect(pane).to_be_visible()
         return pane
+
+    def accept_target(self, pane: Locator) -> Locator:
+        """The drop box of the 'Accept' panel, once jQuery UI has made it droppable.
+
+        The panel is initialised apart from the first one, so `open()` does not cover it. A drag made before
+        that ends over a plain div: the drop is lost, and a rejection would look right for the wrong reason.
+        """
+        target = pane.locator(".drop-box")
+        expect(target).to_have_class(re.compile(r"\bui-droppable\b"))
+        return target

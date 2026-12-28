@@ -18,6 +18,7 @@ from api.bookstore_client import BookStoreClient
 from config.settings import Settings
 from config.test_data import TestData
 from utils.logger import logger
+from utils.redact import redact
 
 # Third-party ad and analytics domains of demoqa: banners cover elements
 # and cause "element intercepts pointer events". Blocked at the network level, before rendering.
@@ -200,6 +201,18 @@ def _failed(node: pytest.Item) -> bool:
 def _safe_name(name: str) -> str:
     """A test name with parameters (`test[min]`) made usable as a file name."""
     return re.sub(r"[^\w.-]+", "_", name)
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_pyfunc_call(pyfuncitem: pytest.Function) -> Iterator[None]:
+    """Mask the password and the token of a temporary user in the error of a failed test, before any report sees it."""
+    try:
+        return (yield)
+    except Exception as error:
+        names = ("api_user", "other_api_user", "registered_user")
+        users: list[Any] = [pyfuncitem.funcargs[name] for name in names if name in pyfuncitem.funcargs]
+        redact(error, [user[key] for user in users for key in ("password", "token") if key in user])
+        raise
 
 
 @pytest.hookimpl(hookwrapper=True)

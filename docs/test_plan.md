@@ -16,7 +16,7 @@ Build an automated testing framework for <https://demoqa.com/> with Playwright +
 - **Network:** the real Book Store catalogue request and mocked responses (empty, 500)
 - **Book Store:** API contract tests (pydantic) including user-book changes, `/Authorized` and access to other users' data; hybrid API + UI scenarios; catalogue UI, login and logout
 - **Accessibility:** axe-core critical and serious violations of Practice Form, Text Box, Web Tables, Login and Book Store against a reviewed baseline (`tests/a11y_baseline.json`, Chromium)
-- **Not automated:** Resizable, Selectable, Select Menu
+- **Not automated:** Resizable, Selectable, Dragabble, Select Menu, Book Store registration (`/register`)
 
 Known demoqa defects found while automating are kept as strict `xfail` tests with the observed behaviour in the reason.
 
@@ -62,8 +62,7 @@ Tests run on 3 Playwright engines that cover all major browsers:
 | Gecko  | `firefox`     | Mozilla Firefox                               |
 | WebKit | `webkit`      | Safari (macOS, iOS)                           |
 
-- **Pull request:** smoke and accessibility on Chromium + API
-- **main / manual run:** the whole UI on Chromium, Firefox and WebKit
+- **Pull request, main, manual run:** the whole UI on Chromium, Firefox and WebKit; API once, without a browser
 - **BROWSER_CHANNEL:** runs a real Chrome (`chrome`) or Edge (`msedge`)
 
 ### 3.3 Containerisation
@@ -76,8 +75,8 @@ Tests run on 3 Playwright engines that cover all major browsers:
 ### 3.4 CI/CD
 
 - **GitHub Actions:** lint (ruff, mypy) → API and UI (browser matrix) → publishing of results and the Allure report
-- **Pull request:** lint, image build, API, smoke and accessibility on Chromium
-- **Push to main:** the whole UI on all three engines and the Allure publish
+- **Pull request:** lint, image build, API, the whole UI on all three engines
+- **Push to main:** the same checks and the Allure publish
 - **Manual run:** the same checks; the `marker` input sets the marker expression; the Allure report is not published
 - **Artifacts:** JUnit XML, screenshots and traces of failed tests (14 days)
 - **Allure report:** `gh-pages` branch → GitHub Pages (results of all browsers in one report)

@@ -36,8 +36,8 @@ xfail_strict = true
 # Without log_level the root logger passes only WARNING, and page info logs are empty in a failure report.
 log_level = "INFO"
 markers = [
-    "smoke: critical path, runs on every PR",
-    "regression: core functionality, runs on main on all browsers",
+    "smoke: critical path",
+    "regression: core functionality",
     "ui: element display checks",
     "slow: tests with real page delays (Dynamic Properties, Timer Alert)",
     "api: Book Store API without a browser",

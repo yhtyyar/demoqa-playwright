@@ -3,9 +3,14 @@
 from typing import Self
 
 import allure
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Locator
 
 from pages.base_page import BasePage
+
+
+class PasswordEntryError(PlaywrightError):
+    """The password could not be typed. Raised without Playwright's call log, which quotes the value of `fill`."""
 
 
 class LoginPage(BasePage):
@@ -37,5 +42,9 @@ class LoginPage(BasePage):
     def login(self, username: str, password: str) -> None:
         with allure.step(f"UI: log in as {username}"):
             self.username_field.fill(username)
-            self.password_field.fill(password)
+            try:
+                self.password_field.fill(password)
+            except PlaywrightError as exc:
+                # `from None`: the chained original would put the password back into the report.
+                raise PasswordEntryError(f"{self.page.url}: password field: {str(exc).splitlines()[0]}") from None
             self.login_button.click()

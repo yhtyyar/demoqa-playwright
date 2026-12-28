@@ -118,7 +118,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # UI: on PRs only smoke and accessibility on Chromium; on main and manual runs the whole UI on every engine
+  # UI: the whole suite, one parallel job per engine, on pull requests as well as on main. A smoke subset on
+  # Chromium used to let Firefox and WebKit failures through: they appeared only in the run after the merge.
+  # The API tests do not touch a browser, so they run once in the `api` job above and not per engine.
   ui:
     name: UI (${{ matrix.browser }})
     runs-on: ubuntu-latest
@@ -127,10 +129,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: ${{ fromJSON(github.event_name == 'pull_request' && '["chromium"]' || '["chromium", "firefox", "webkit"]') }}
+        browser: [chromium, firefox, webkit]
     env:
       BROWSER: ${{ matrix.browser }}
-      MARKER: ${{ github.event_name == 'pull_request' && '(smoke or a11y) and not api' || inputs.marker || 'not api' }}
+      # `inputs` is empty outside a manual run
+      MARKER: ${{ inputs.marker || 'not api' }}
     steps:
       - uses: actions/checkout@v4
 

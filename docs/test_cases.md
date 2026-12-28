@@ -42,7 +42,7 @@ case: the expected result of each page is its entry in `tests/a11y_baseline.json
 ### Steps
 
 1. Open `/checkbox`
-2. Click "Expand All"
+2. Expand "Home", then "Desktop", with the arrow next to each node (the page has no "Expand All" button)
 3. Check "Notes"
 
 ### Expected result

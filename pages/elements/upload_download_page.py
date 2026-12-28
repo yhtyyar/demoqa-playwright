@@ -1,5 +1,6 @@
 """Upload and Download page."""
 
+import base64
 from pathlib import Path
 from typing import Self
 
@@ -25,6 +26,11 @@ class UploadDownloadPage(BasePage):
     def upload_result(self) -> Locator:
         """Path of the uploaded file (`C:\\fakepath\\<name>`)."""
         return self.page.locator("#uploadedFilePath")
+
+    def linked_file(self) -> bytes:
+        """The content the page offers: the link is a `data:` URL that carries the whole file in base64."""
+        href = self.download_button.get_attribute("href") or ""
+        return base64.b64decode(href.partition(";base64,")[2])
 
     def download(self) -> Download:
         with self.page.expect_download() as download:
