@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 from typing import Any
+from uuid import uuid4
 
 import allure
 import pytest
@@ -17,8 +18,9 @@ pytestmark = allure.feature("Report safety")
 LOCKED_PASSWORD_FORM = '<input id="userName"><input id="password" type="password" disabled><button id="login"></button>'
 # A login that leads nowhere: the form stays on the screen with the password typed in.
 DEAD_LOGIN_FORM = LOCKED_PASSWORD_FORM.replace(" disabled", "")
-# No characters that Playwright would escape in its call log, so a leaked value is found as is.
-CANARY_PASSWORD = "Canary-Passw0rd-7f3a"
+# Made up for every run: a literal here looks like a real secret to a scanner. Letters and digits only, nothing
+# that Playwright would escape in its call log, so a leaked value is found as is.
+CANARY_PASSWORD = uuid4().hex
 
 
 @pytest.mark.regression
