@@ -18,7 +18,8 @@ Build an automated testing framework for <https://demoqa.com/> with Playwright +
 - **Accessibility:** axe-core critical and serious violations of Practice Form, Text Box, Web Tables, Login and Book Store against a reviewed baseline (`tests/a11y_baseline.json`, Chromium)
 - **Not automated:** Resizable, Selectable, Dragabble, Select Menu, Book Store registration (`/register`)
 
-Known demoqa defects found while automating are kept as strict `xfail` tests with the observed behaviour in the reason.
+Known demoqa defects found while automating are kept as strict `xfail` tests with the observed behaviour in the reason;
+the list with steps is in [KNOWN_DEFECTS.md](KNOWN_DEFECTS.md).
 
 ### 1.3 Out of scope
 

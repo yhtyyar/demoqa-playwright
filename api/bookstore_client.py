@@ -46,6 +46,11 @@ class BookStoreClient:
         with allure.step(f"API: generate token for {username}"):
             return self._send("POST", "/Account/v1/GenerateToken", data={"userName": username, "password": password})
 
+    def login(self, username: str, password: str) -> APIResponse:
+        """The request of the /login form. Not in the Swagger description of the API."""
+        with allure.step(f"API: log in as {username}"):
+            return self._send("POST", "/Account/v1/Login", data={"userName": username, "password": password})
+
     def is_authorized(self, username: str, password: str) -> APIResponse:
         """`true` only for a user who has a valid token issued by GenerateToken."""
         with allure.step(f"API: check authorization of {username}"):
