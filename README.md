@@ -53,9 +53,11 @@ published from `main` (see [Reports](#reports)).
 - **Real delays are not hidden.** Dynamic Properties and Timer Alert depend on a 5-second delay of the page;
   they wait with `expect(..., timeout=7000)` and are marked `slow`. There are no `sleep()`/`wait_for_timeout()` calls.
 - **Parallelism is modest** (`-n 2 --dist loadfile` in CI) to keep the load on the public site low.
-- **Known demoqa defects are `xfail(strict=True)`, not hidden.** Each carries the observed behaviour in its `reason`
-  (the Book Store page goes blank when `GET /Books` fails with 500; the "valid" image on Broken Links is served as
-  HTML). A strict xfail turns into a failure the day the site is fixed, which is the signal to drop the marker.
+- **Known demoqa defects are `xfail(strict=True)`, not hidden.** Sixteen are written up with steps in
+  [docs/KNOWN_DEFECTS.md](docs/KNOWN_DEFECTS.md), nine of them are watched by a test that describes the correct behaviour
+  (deleted records come back in Web Tables, the result window of Practice Form does not close, the login response
+  contains the password). The marker is applied right before the check of the defect, so a failure on the way to it is
+  still a failure. A strict xfail turns into a failure the day the site is fixed, which is the signal to drop the marker.
 - **A page counts as open only when the header logo has loaded.** The logo has no reserved size, so its arrival
   shifts the whole page down. A click, hover or drag made in that ~50 ms window lands on the neighbouring element.
   It happens on a slow runner (Firefox and WebKit on a Linux CI) and never showed up on a fast local machine, and the
@@ -132,7 +134,7 @@ of accessibility problems and do not replace a manual audit.
 
 ## Test coverage
 
-The suite collects 166 tests (`pytest --collect-only -q`): 130 UI and 36 API; parametrised cases are counted
+The suite collects 173 tests (`pytest --collect-only -q`): 136 UI and 37 API; parametrised cases are counted
 separately.
 
 | Section | Pages | Notes |
@@ -144,6 +146,7 @@ separately.
 | Interactions | Droppable, Sortable | jQuery UI drop targets (simple, accept, greedy / not greedy, revert) and react-dnd lists and grid |
 | Network | Book Store catalogue | The real catalogue request matched with the table, mocked empty and 500 responses |
 | Home | Main page | Availability |
+| Known defects | Web Tables, Practice Form, Profile, unknown address | Strict `xfail` tests, see [docs/KNOWN_DEFECTS.md](docs/KNOWN_DEFECTS.md) |
 | Accessibility | Practice Form, Text Box, Web Tables, Login, Book Store | axe-core critical and serious violations against the baseline (Chromium) |
 | Book Store UI + API | Login, Profile, Catalogue | API-prepared session, cross-layer checks, rejected logins, logout, search, book card against the API |
 | Book Store API | Account, BookStore | Schemas, error codes, `/Authorized`, adding, replacing and deleting books, 401 for every access to another user's data (no browser) |

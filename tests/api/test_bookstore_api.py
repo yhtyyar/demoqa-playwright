@@ -237,3 +237,25 @@ class TestForeignAccess:
 
         resp = bookstore.get_user(api_user["user_id"], api_user["token"])
         assert resp.status == 200, f"The owner's profile after a foreign delete attempt: {resp.status} {resp.text()}"
+
+
+@allure.story("Account")
+@pytest.mark.regression
+def test_login_response_has_no_password(
+    bookstore: BookStoreClient, registered_user: dict[str, Any], request: pytest.FixtureRequest
+) -> None:
+    response = bookstore.login(registered_user["username"], registered_user["password"])
+    assert response.status == 200, f"POST /Login: {response.status}"
+    # Only the names of the fields: the body with the password must not reach the report.
+    fields = sorted(response.json())
+    assert "username" in fields, f"Unexpected answer to a login: {fields}"
+
+    # Marked here and not on the function: a failed login is not the known defect.
+    request.applymarker(
+        pytest.mark.xfail(
+            strict=True,
+            raises=AssertionError,
+            reason="demoqa defect D6: POST /Account/v1/Login returns the password in plain text",
+        )
+    )
+    assert "password" not in fields, f"Fields of the answer: {fields}"

@@ -77,6 +77,20 @@ class PracticeFormPage(BasePage):
         """The «Thanks for submitting the form» window with the entered data."""
         return self.page.get_by_role("dialog")
 
+    @property
+    def close_result_button(self) -> Locator:
+        return self.result_modal.get_by_role("button", name="Close", exact=True)
+
+    @property
+    def chosen_city(self) -> Locator:
+        """The city shown in the closed dropdown; no element when nothing is chosen."""
+        return self.page.locator("#city [class*='singleValue']")
+
+    def select_state(self, state: str) -> Self:
+        self.state.fill(state)
+        self.page.get_by_role("option", name=state, exact=True).click()
+        return self
+
     def result_value(self, label: str) -> Locator:
         """Value of a result row by its label: 'Student Name', 'Gender', 'Mobile', …"""
         row = self.result_modal.locator("tbody tr").filter(has=self.page.get_by_role("cell", name=label, exact=True))
@@ -116,8 +130,7 @@ class PracticeFormPage(BasePage):
 
     def select_state_and_city(self, state: str, city: str) -> Self:
         """Pick the state first: the city list is disabled until then."""
-        self.state.fill(state)
-        self.page.get_by_role("option", name=state, exact=True).click()
+        self.select_state(state)
         self.city.fill(city)
         self.page.get_by_role("option", name=city, exact=True).click()
         return self
